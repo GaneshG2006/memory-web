@@ -447,6 +447,7 @@ export default function App() {
                 {searchBusy ? 'Searching…' : 'Search'}
               </button>
             </form>
+            <p className="search-character-count">{searchQuery.length} characters</p>
             {searchError ? (
               <p className="search-message search-error" role="alert">{searchError}</p>
             ) : (
