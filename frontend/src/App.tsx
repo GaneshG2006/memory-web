@@ -130,6 +130,7 @@ export default function App() {
   const [prompt, setPrompt] = useState('')
   const [searchQuery, setSearchQuery] = useState('')
   const [searchResults, setSearchResults] = useState<SearchResult[]>([])
+  const [searchCopyFeedback, setSearchCopyFeedback] = useState<{ id: string; status: 'copied' | 'failed' } | null>(null)
   const [searchError, setSearchError] = useState('')
   const [searchBusy, setSearchBusy] = useState(false)
   const [hasSearched, setHasSearched] = useState(false)
@@ -145,6 +146,13 @@ export default function App() {
   const flowInstance = useRef<ReactFlowInstance | null>(null)
   const searchInputRef = useRef<HTMLInputElement | null>(null)
   const inspectorRef = useRef<HTMLElement | null>(null)
+  const searchCopyTimeout = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (searchCopyTimeout.current) clearTimeout(searchCopyTimeout.current)
+    }
+  }, [])
 
   useEffect(() => {
     const inspector = inspectorRef.current
@@ -281,6 +289,21 @@ export default function App() {
     } finally {
       setSearchBusy(false)
     }
+  }
+
+  async function copySearchResult(result: SearchResult) {
+    const content = allMessages.find((message) => message.id === result.id)?.content ?? result.excerpt
+    let status: 'copied' | 'failed'
+    try {
+      await copyTextToClipboard(content)
+      status = 'copied'
+    } catch {
+      status = 'failed'
+    }
+
+    setSearchCopyFeedback({ id: result.id, status })
+    if (searchCopyTimeout.current) clearTimeout(searchCopyTimeout.current)
+    searchCopyTimeout.current = setTimeout(() => setSearchCopyFeedback(null), 1800)
   }
 
   function selectSearchResult(result: SearchResult) {
@@ -460,7 +483,7 @@ export default function App() {
             {searchResults.length > 0 && (
               <ul className="search-results" aria-label="Search results">
                 {searchResults.map((result) => (
-                  <li key={result.id}>
+                  <li className="search-result-item" key={result.id}>
                     <button
                       className="search-result"
                       type="button"
@@ -468,6 +491,20 @@ export default function App() {
                     >
                       <span className="search-result-meta">{result.kind} · {result.role}</span>
                       <span className="search-result-excerpt">{result.excerpt}</span>
+                    </button>
+                    <button
+                      className={`search-result-copy${searchCopyFeedback?.id === result.id ? ` is-${searchCopyFeedback.status}` : ''}`}
+                      type="button"
+                      aria-label={searchCopyFeedback?.id === result.id && searchCopyFeedback.status === 'failed' ? 'Copy failed' : 'Copy matching message'}
+                      title={searchCopyFeedback?.id === result.id ? (searchCopyFeedback.status === 'copied' ? 'Copied' : 'Copy failed') : 'Copy matching message'}
+                      onClick={() => void copySearchResult(result)}
+                    >
+                      {searchCopyFeedback?.id === result.id && searchCopyFeedback.status === 'copied'
+                        ? <Check size={11} />
+                        : <Copy size={11} />}
+                      {searchCopyFeedback?.id === result.id && (
+                        <span>{searchCopyFeedback.status === 'copied' ? 'Copied' : 'Copy failed'}</span>
+                      )}
                     </button>
                   </li>
                 ))}
