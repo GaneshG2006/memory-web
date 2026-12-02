@@ -473,11 +473,19 @@ export default function App() {
             <p className="search-character-count">{searchQuery.length} characters</p>
             {searchError ? (
               <p className="search-message search-error" role="alert">{searchError}</p>
+            ) : searchBusy ? (
+              <p className="search-message" aria-live="polite">
+                <><RotateCw size={10} className="is-spinning" aria-hidden="true" /> Searching conversation…</>
+              </p>
+            ) : hasSearched && normalizeSearchQuery(searchQuery) && searchResults.length === 0 ? (
+              <div className="search-empty-state" role="status">
+                <Search size={16} aria-hidden="true" />
+                <strong>No matching conversations found</strong>
+                <span>Try different keywords</span>
+              </div>
             ) : (
               <p className="search-message" aria-live="polite">
-                {searchBusy ? (
-                  <><RotateCw size={10} className="is-spinning" aria-hidden="true" /> Searching conversation…</>
-                ) : getSearchStatus(searchQuery, searchResults.length, hasSearched)}
+                {getSearchStatus(searchQuery, searchResults.length, hasSearched)}
               </p>
             )}
             {searchResults.length > 0 && (
