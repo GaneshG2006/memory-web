@@ -8,6 +8,7 @@ export type ApiNode = {
   role: string
   content: string
   kind: string
+  created_at?: string | null
 }
 
 export type ApiEdge = {

@@ -588,6 +588,14 @@ button {
   white-space: nowrap;
 }
 
+.conversation-node-timestamp {
+  flex: 0 0 auto;
+  color: #858585;
+  font-size: 8px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 .conversation-node-copy {
   display: inline-flex;
   flex: 0 0 auto;

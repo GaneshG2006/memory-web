@@ -44,6 +44,19 @@ type ConversationNodeData = {
   role: string
   content: string
   preview: string
+  createdAt?: string | null
+}
+
+function formatNodeTimestamp(createdAt: string | null | undefined): string | null {
+  if (!createdAt) return null
+  const date = new Date(createdAt)
+  if (Number.isNaN(date.getTime())) return null
+  return new Intl.DateTimeFormat(undefined, {
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  }).format(date)
 }
 
 function ConversationNode({ data }: NodeProps<Node<ConversationNodeData>>) {
@@ -53,6 +66,7 @@ function ConversationNode({ data }: NodeProps<Node<ConversationNodeData>>) {
   const variant = isTopic ? 'is-topic' : data.role === 'user' ? 'is-user' : data.role === 'assistant' ? 'is-assistant' : 'is-other'
   const title = isTopic ? 'TOPIC / MEMORY' : data.role.toUpperCase()
   const NodeIcon = isTopic ? Brain : data.role === 'user' ? UserRound : Bot
+  const timestamp = formatNodeTimestamp(data.createdAt)
 
   useEffect(() => () => {
     if (feedbackTimeout.current) clearTimeout(feedbackTimeout.current)
@@ -77,6 +91,7 @@ function ConversationNode({ data }: NodeProps<Node<ConversationNodeData>>) {
         <header className="conversation-node-header">
           <span className="conversation-node-icon"><NodeIcon size={12} /></span>
           <span className="conversation-node-title">{title}</span>
+          {timestamp && <time className="conversation-node-timestamp" dateTime={data.createdAt || undefined}>{timestamp}</time>}
           <button
             type="button"
             className={`conversation-node-copy nodrag nopan${copyState ? ` is-${copyState}` : ''}`}
@@ -113,6 +128,7 @@ function buildFlowNodes(items: ApiNode[], positions: Record<string, Position>): 
       role: item.role,
       content: item.content,
       preview: getConversationNodeText(item.content).preview,
+      createdAt: item.created_at,
     },
     style: {
       width: 235,
