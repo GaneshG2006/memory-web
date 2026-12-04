@@ -755,9 +755,20 @@ button {
 }
 
 .message-content-section {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 7px;
+}
+
+.message-content-section::after {
+  position: absolute;
+  right: 0;
+  bottom: -7px;
+  left: 0;
+  height: 1px;
+  background: #2b2b2b;
+  content: '';
 }
 
 .message-content-label {
