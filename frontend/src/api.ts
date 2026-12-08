@@ -15,6 +15,8 @@ export type FollowUpRequest = {
   request_id: string
 }
 
+export type FollowUpContext = Omit<FollowUpRequest, 'request_id'>
+
 export function createFollowUpRequest(
   conversationId: string,
   parentNodeId: string,
@@ -29,6 +31,18 @@ export function createFollowUpRequest(
     prompt: prompt.trim(),
     request_id: requestId,
   }
+}
+
+export function resolveFollowUpRequest(
+  context: FollowUpContext,
+  retryRequest: FollowUpRequest | null = null,
+): FollowUpRequest {
+  return retryRequest ?? createFollowUpRequest(
+    context.conversation_id,
+    context.parent_node_id,
+    context.mode,
+    context.prompt,
+  )
 }
 
 export function getApiUrl(

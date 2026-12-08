@@ -42,6 +42,9 @@ class Node(Base):
     parent_id: Mapped[str | None] = mapped_column(
         String(64), ForeignKey("nodes.id", ondelete="SET NULL"), nullable=True, index=True
     )
+    request_id: Mapped[str | None] = mapped_column(
+        String(64), nullable=True, index=True, unique=True
+    )
     branch_id: Mapped[str] = mapped_column(
         String(64), nullable=False, default="main", index=True
     )

@@ -911,6 +911,65 @@ def test_gemini_connection_failure_or_timeout_does_not_persist(
     assert len(graph["edges"]) == 2
 
 
+def test_failed_follow_up_can_be_retried_without_duplicate_graph_records(
+    client,
+    test_engine,
+    mock_gemini,
+):
+    mock_gemini["state"]["failure"] = httpx.ConnectError("Upstream failure")
+    request = {
+        "conversation_id": "demo",
+        "parent_node_id": "welcome",
+        "mode": "branch",
+        "prompt": "Retry this exact question",
+        "request_id": "retry-attempt-1",
+    }
+
+    failed_response = client.post("/api/follow-ups", json=request)
+
+    assert failed_response.status_code == 502
+    with Session(test_engine) as db:
+        assert db.scalar(select(func.count()).select_from(Node)) == 3
+        assert db.scalar(select(func.count()).select_from(GraphEdge)) == 2
+
+    mock_gemini["state"]["failure"] = None
+    retry_response = client.post("/api/follow-ups", json=request)
+
+    assert retry_response.status_code == 200
+    created_nodes = retry_response.json()["created_nodes"]
+    created_edges = retry_response.json()["created_edges"]
+    assert len(created_nodes) == 2
+    assert len(created_edges) == 2
+    assert created_nodes[0]["parent_id"] == "welcome"
+    assert created_nodes[0]["content"] == request["prompt"]
+    assert created_edges[0]["source"] == "welcome"
+    assert created_edges[0]["type"] == "branch"
+    with Session(test_engine) as db:
+        assert db.scalar(select(func.count()).select_from(Node)) == 5
+        assert db.scalar(select(func.count()).select_from(GraphEdge)) == 4
+    assert len(mock_gemini["calls"]) == 2
+
+    conflict_response = client.post(
+        "/api/follow-ups",
+        json={**request, "prompt": "Different question"},
+    )
+    assert conflict_response.status_code == 409
+    assert len(mock_gemini["calls"]) == 2
+    assert unpack_gemini_contents(mock_gemini["calls"][1]) == (
+        unpack_gemini_contents(mock_gemini["calls"][0])
+    )
+    retry_contents = unpack_gemini_contents(mock_gemini["calls"][1])
+    assert retry_contents[-1] == {"role": "user", "content": request["prompt"]}
+
+    duplicate_response = client.post("/api/follow-ups", json=request)
+    assert duplicate_response.status_code == 200
+    assert duplicate_response.json() == retry_response.json()
+    with Session(test_engine) as db:
+        assert db.scalar(select(func.count()).select_from(Node)) == 5
+        assert db.scalar(select(func.count()).select_from(GraphEdge)) == 4
+    assert len(mock_gemini["calls"]) == 2
+
+
 @pytest.mark.parametrize(
     "response_text",
     ["", "  ", None, 42],

@@ -28,8 +28,12 @@ import {
 } from './search'
 import {
   apiFetch,
+  getFollowUpRequestErrorMessage,
   parseApiError,
+  parseFollowUpApiError,
+  resolveFollowUpRequest,
   type ApiCredentials,
+  type FollowUpRequest,
 } from './api'
 import { copyTextToClipboard } from './clipboard'
 import { getConversationNodeText } from './conversationNodeText'
@@ -158,11 +162,13 @@ export default function App() {
   const [status, setStatus] = useState('Enter API credentials to connect.')
   const [busy, setBusy] = useState(false)
   const [followUpError, setFollowUpError] = useState('')
+  const [retryRequest, setRetryRequest] = useState<FollowUpRequest | null>(null)
   const [showBackToTop, setShowBackToTop] = useState(false)
   const flowInstance = useRef<ReactFlowInstance | null>(null)
   const searchInputRef = useRef<HTMLInputElement | null>(null)
   const inspectorRef = useRef<HTMLElement | null>(null)
   const searchCopyTimeout = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const followUpSubmissionInProgress = useRef(false)
 
   useEffect(() => {
     return () => {
@@ -362,40 +368,52 @@ export default function App() {
     [onNodesChange],
   )
 
-  async function submitFollowUp() {
-    if (!selectedNode || !prompt.trim()) return
+  async function submitFollowUp(isRetry = false) {
+    if (followUpSubmissionInProgress.current) return
+    if (isRetry && !retryRequest) return
+    if (!isRetry && (!selectedNode || !prompt.trim())) return
     if (!credentials) {
       setAuthError('Enter API credentials to create a follow-up.')
       return
     }
+
+    const request = resolveFollowUpRequest(
+      {
+        conversation_id: 'demo',
+        parent_node_id: selectedNode?.id ?? '',
+        mode,
+        prompt,
+      },
+      isRetry ? retryRequest : null,
+    )
+    followUpSubmissionInProgress.current = true
     setFollowUpError('')
+    setRetryRequest(request)
     setBusy(true)
     try {
       const response = await apiFetch('/api/follow-ups', credentials, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          conversation_id: 'demo',
-          parent_node_id: selectedNode.id,
-          mode,
-          prompt: prompt.trim(),
-        }),
+        body: JSON.stringify(request),
       })
       if (response.status === 401) {
         handleUnauthorized()
         return
       }
       if (!response.ok) {
-        throw new Error(await parseApiError(response))
+        throw new Error(await parseFollowUpApiError(response))
       }
+      setRetryRequest(null)
       setPrompt('')
       await refresh()
-      setStatus(`Follow-up added · ${mode} mode`)
+      setStatus(`Follow-up added · ${request.mode} mode`)
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Could not create follow-up'
+      setRetryRequest(request)
+      const errorMessage = getFollowUpRequestErrorMessage(error)
       setFollowUpError(errorMessage)
       setStatus(errorMessage)
     } finally {
+      followUpSubmissionInProgress.current = false
       setBusy(false)
     }
   }
@@ -623,6 +641,7 @@ export default function App() {
                 setFollowUpError('')
               }} placeholder="Ask a follow-up about this node…" rows={4} />
               <button className="primary" onClick={() => void submitFollowUp()} disabled={!credentials || busy || !prompt.trim()}><Send size={14} />{busy ? 'Adding…' : 'Add follow-up'}</button>
+              {retryRequest && <button className="primary" onClick={() => void submitFollowUp(true)} disabled={!credentials || busy}><RotateCw size={14} />Retry follow-up</button>}
               {followUpError && <p className="follow-up-error" role="alert">{followUpError}</p>}
             </>
           ) : (

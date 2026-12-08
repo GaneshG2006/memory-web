@@ -7,6 +7,7 @@ import {
   getFollowUpRequestErrorMessage,
   parseApiError,
   parseFollowUpResponse,
+  resolveFollowUpRequest,
 } from './api.ts'
 
 test('follow-up request captures the original context and normalizes its prompt', () => {
@@ -24,6 +25,50 @@ test('follow-up request captures the original context and normalizes its prompt'
     createFollowUpRequest('demo', 'another-parent', 'continue', 'Continue here', 'continue-id').mode,
     'continue',
   )
+})
+
+test('new follow-up submissions receive distinct request IDs', () => {
+  const context = {
+    conversation_id: 'demo',
+    parent_node_id: 'parent',
+    mode: 'continue' as const,
+    prompt: 'Question',
+  }
+
+  const first = resolveFollowUpRequest(context)
+  const second = resolveFollowUpRequest(context)
+
+  assert.notEqual(first.request_id, second.request_id)
+  assert.equal(first.request_id.length, 36)
+  assert.equal(second.request_id.length, 36)
+})
+
+test('retry reuses the failed request ID and original follow-up context', () => {
+  const failedRequest = resolveFollowUpRequest({
+    conversation_id: 'demo',
+    parent_node_id: 'original-parent',
+    mode: 'branch',
+    prompt: 'Original question',
+  })
+
+  const retry = resolveFollowUpRequest(
+    {
+      conversation_id: 'other-conversation',
+      parent_node_id: 'different-parent',
+      mode: 'continue',
+      prompt: 'Different question',
+    },
+    failedRequest,
+  )
+
+  assert.equal(retry, failedRequest)
+  assert.deepEqual(retry, {
+    conversation_id: 'demo',
+    parent_node_id: 'original-parent',
+    mode: 'branch',
+    prompt: 'Original question',
+    request_id: failedRequest.request_id,
+  })
 })
 
 test('API URL defaults to the local development server', () => {

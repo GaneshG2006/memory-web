@@ -47,6 +47,7 @@ class FollowUpRequest(BaseModel):
     parent_node_id: str
     mode: str = Field(pattern="^(continue|branch)$")
     prompt: str = Field(min_length=1, max_length=8000)
+    request_id: str | None = Field(default=None, min_length=1, max_length=64)
 
 
 def require_basic_auth(
@@ -102,6 +103,60 @@ def edge_to_dict(edge: GraphEdge) -> dict:
         "source": edge.source,
         "target": edge.target,
         "type": edge.type,
+    }
+
+
+def get_existing_follow_up(db: Session, body: FollowUpRequest) -> dict | None:
+    if not body.request_id:
+        return None
+
+    user_node = db.scalar(select(Node).where(Node.request_id == body.request_id))
+    if user_node is None:
+        return None
+
+    follow_up_edge = db.scalar(
+        select(GraphEdge).where(
+            GraphEdge.conversation_id == body.conversation_id,
+            GraphEdge.source == body.parent_node_id,
+            GraphEdge.target == user_node.id,
+        )
+    )
+    assistant_node = db.scalar(
+        select(Node).where(
+            Node.conversation_id == body.conversation_id,
+            Node.parent_id == user_node.id,
+            Node.role == "assistant",
+        )
+    )
+    reply_edge = (
+        db.scalar(
+            select(GraphEdge).where(
+                GraphEdge.conversation_id == body.conversation_id,
+                GraphEdge.source == user_node.id,
+                GraphEdge.target == assistant_node.id,
+            )
+        )
+        if assistant_node is not None
+        else None
+    )
+
+    if (
+        user_node.conversation_id != body.conversation_id
+        or user_node.parent_id != body.parent_node_id
+        or user_node.content != body.prompt.strip()
+        or follow_up_edge is None
+        or follow_up_edge.type != body.mode
+        or assistant_node is None
+        or reply_edge is None
+    ):
+        raise HTTPException(
+            status_code=409,
+            detail="Request identifier was already used for a different follow-up",
+        )
+
+    return {
+        "created_nodes": [node_to_dict(user_node), node_to_dict(assistant_node)],
+        "created_edges": [edge_to_dict(follow_up_edge), edge_to_dict(reply_edge)],
     }
 
 
@@ -395,6 +450,10 @@ async def create_follow_up(
     if conversation is None:
         raise HTTPException(status_code=404, detail="Conversation not found")
 
+    existing_follow_up = get_existing_follow_up(db, body)
+    if existing_follow_up is not None:
+        return existing_follow_up
+
     parent_branch = parent.branch_id or "main"
     branch_id = str(uuid4()) if body.mode == "branch" else parent_branch
     context_messages = build_follow_up_messages(db, parent, stripped_prompt)
@@ -408,9 +467,17 @@ async def create_follow_up(
         role="user",
         content=stripped_prompt,
         kind="message",
+        request_id=body.request_id,
     )
     db.add(user_node)
-    db.flush()
+    try:
+        db.flush()
+    except Exception:
+        db.rollback()
+        existing_follow_up = get_existing_follow_up(db, body)
+        if existing_follow_up is not None:
+            return existing_follow_up
+        raise HTTPException(status_code=500, detail="Failed to save follow-up")
 
     follow_up_edge = GraphEdge(
         id=str(uuid4()),
@@ -450,6 +517,9 @@ async def create_follow_up(
         db.refresh(reply_edge)
     except Exception:
         db.rollback()
+        existing_follow_up = get_existing_follow_up(db, body)
+        if existing_follow_up is not None:
+            return existing_follow_up
         raise HTTPException(status_code=500, detail="Failed to save follow-up")
 
     return {
