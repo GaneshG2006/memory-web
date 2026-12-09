@@ -1,65 +1,155 @@
 # Memory Web
 
-[![GitHub Actions CI status](https://github.com/GaneshG2006/memory-web/actions/workflows/ci.yml/badge.svg)](https://github.com/GaneshG2006/memory-web/actions/workflows/ci.yml)
+[![CI](https://github.com/GaneshG2006/memory-web/actions/workflows/ci.yml/badge.svg)](https://github.com/GaneshG2006/memory-web/actions/workflows/ci.yml)
 
-Memory Web is a local prototype for exploring conversations as connected message and topic nodes rather than as a single transcript. Select a node to inspect it, then continue the conversation or create a branch from that point. The backend stores the graph and conversation messages; the Google Gemini API generates assistant replies.
+**Memory Web turns a conversation into a graph you can explore.** Instead of burying every idea in one long transcript, it represents messages and supporting topics as connected nodes. Inspect a point in the conversation, follow its context, and either continue the current line of thought or branch into a new one.
 
-## Project Status
+The project is a React and TypeScript frontend backed by a FastAPI API, PostgreSQL persistence, and Google Gemini-generated follow-ups. The current UI works with a seeded `demo` conversation.
 
-The current implementation includes a React + TypeScript frontend, a FastAPI backend, and PostgreSQL persistence. The backend integrates with the Google Gemini API to generate AI follow-ups. GitHub Actions runs frontend tests and a production build, along with backend tests.
+| Resource | URL |
+| --- | --- |
+| Live frontend | [memory-web-cvn.pages.dev](https://memory-web-cvn.pages.dev) |
+| Backend API | [memory-web-api.onrender.com](https://memory-web-api.onrender.com) |
+| Source repository | [github.com/GaneshG2006/memory-web](https://github.com/GaneshG2006/memory-web) |
+
+## What it does
+
+- **Explore conversation graphs:** View messages and topic nodes as an interactive graph with draggable nodes, zoom, fit-to-view controls, and a minimap.
+- **Inspect and copy content:** Select a node to read its full content and metadata; copy a message or topic directly.
+- **Search the conversation:** Search message and topic content, inspect matching excerpts, jump to a result in the graph, and copy it.
+- **Branch or continue:** Create a follow-up that starts a separate branch, or continue along the selected node's current branch.
+- **Keep conversation context:** Follow-ups use the selected node's ancestry rather than unrelated branches or conversations. Topic nodes supply supporting context.
+- **Retry safely:** Manually retry failed follow-ups. The client reuses the original `request_id`, while database uniqueness and backend duplicate handling prevent duplicate graph records.
+- **Handle upstream failures explicitly:** Gemini timeouts, quota/rate limits, authentication errors, and invalid responses are reported without saving partial follow-up graph data.
+- **Persist the graph:** Conversations, nodes, and edges are stored in PostgreSQL and loaded through the API. Demo data is seeded idempotently.
+
+## How conversations work
+
+Each conversation is represented by nodes and directed edges. Message nodes contain user or assistant content; topic nodes represent supporting context. Selecting a node establishes the point from which a follow-up is generated.
+
+- **Continue** adds a user prompt and assistant response on the selected node's existing branch.
+- **Branch** creates a new branch from the selected node, leaving sibling paths intact.
+- In either mode, the backend walks from the selected node toward its parents within the same conversation, then sends the ancestry in chronological order. Context is limited to 32 nodes and 12,000 characters; topic nodes are included as supporting context, not as user or assistant turns.
+- Node positions are saved in browser session storage. Conversation content and graph relationships are stored by the backend in PostgreSQL.
+
+### Follow-up retry and idempotency
+
+The frontend assigns each follow-up a unique UUID `request_id`. When a request fails, the **Retry follow-up** action resubmits the same prompt, parent, mode, and ID. The backend checks for an existing matching result and returns it rather than creating duplicate nodes or edges. A unique database index on `nodes.request_id` protects against duplicate inserts; reusing an ID for a different follow-up is rejected. Retries are user-initiated, not automatic. Gemini quota and rate-limit errors require waiting and retrying later.
 
 ## Architecture
 
-- **Frontend:** React and TypeScript, bundled and served for development with Vite. React Flow (`@xyflow/react`) renders the conversation graph.
-- **Backend:** FastAPI exposes the JSON API. SQLAlchemy maps conversations, nodes, and graph edges; Alembic manages PostgreSQL schema migrations.
-- **Database:** PostgreSQL stores saved conversations, message/topic nodes, and graph edges.
-- **AI:** The backend uses Google's official Python GenAI SDK and async Gemini API requests. The default model is `gemini-3.5-flash-lite`; configure an API key only in the backend environment.
-- **Tests:** Backend API tests use an isolated SQLite database and mock Gemini SDK responses; tests make no real API calls. Frontend graph-layout tests use Node's test runner.
+```mermaid
+flowchart LR
+    Browser["React + TypeScript frontend<br/>Vite · React Flow"]
+    API["FastAPI backend<br/>HTTP Basic · SQLAlchemy"]
+    Gemini["Google Gemini API"]
+    DB[("PostgreSQL")]
 
-The frontend currently loads the seeded `demo` conversation from the API at `http://127.0.0.1:8000`. Node positions are stored in browser session storage. The graph layout is deterministic for reordered API data, separates branches into lanes, and avoids collisions when positioning new nodes.
+    Browser -->|"Authenticated graph, search, follow-up requests"| API
+    API -->|"Read/write conversations, nodes, edges"| DB
+    API -->|"Generate contextual assistant reply"| Gemini
+    Gemini -->|"Assistant response"| API
+    API -->|"Graph data, search results, follow-up nodes and edges"| Browser
+```
 
-## Key Features
+## Technology stack
 
-- Interactive conversation graph with message and topic nodes, node inspection, and draggable positions.
-- Case-insensitive search across message and topic content in the current conversation, with results that focus the matching graph node.
-- Continue and Branch follow-ups saved as graph nodes and edges.
-- Conversation records, message/topic nodes, and graph edges are stored in PostgreSQL and loaded again from the graph API.
-- Copy the full content of a message or topic directly from its conversation node.
-- Assistant response generation through the Google Gemini API.
-- Context assembly from the selected node's ancestry in chronological order. Sibling branches and unrelated conversations are excluded; topic nodes are sent as supporting context. Context is bounded to at most 32 ancestry nodes and 12,000 characters.
-- Gemini model and request timeout configuration through environment variables. Gemini free-tier limits are finite and can change; follow-ups may be rate-limited or unavailable after quota is exhausted.
-- Explicit API errors for Gemini quota/rate limits, authentication failures, timeouts, upstream errors, and invalid/empty model responses. Failed generation does not save partial follow-up nodes or edges.
-- Health and graph endpoints, request validation, idempotent demo data seeding, and saved graph data using the existing PostgreSQL schema.
-- Automated backend API and frontend tests.
+| Area | Technologies |
+| --- | --- |
+| Frontend | React 18, TypeScript, Vite, React Flow (`@xyflow/react`), Lucide |
+| Backend | Python, FastAPI, Pydantic, Uvicorn |
+| Persistence | PostgreSQL, SQLAlchemy 2, Psycopg 3, Alembic |
+| AI integration | Google GenAI Python SDK with asynchronous Gemini requests |
+| Local database | Docker Compose with PostgreSQL 16 |
+| Hosting | Cloudflare Pages frontend and Render API (live URLs above; deployment settings are not included in this repository) |
+| Quality checks | Node test runner, pytest, GitHub Actions |
 
-## Keyboard Shortcuts
+## Project structure
 
-- **Ctrl + K:** Focus the conversation search input.
+```text
+memory-web/
+├── .github/
+│   └── workflows/
+│       └── ci.yml
+├── backend/
+│   ├── alembic/
+│   │   ├── versions/
+│   │   │   ├── a3bf649a4798_create_initial_schema.py
+│   │   │   └── f84d1d6e0c21_add_follow_up_request_id.py
+│   │   └── env.py
+│   ├── app/
+│   │   ├── database.py
+│   │   ├── main.py
+│   │   ├── models.py
+│   │   └── seed.py
+│   ├── tests/
+│   │   └── test_api.py
+│   ├── .env.example
+│   └── requirements.txt
+├── frontend/
+│   ├── src/
+│   │   ├── App.tsx
+│   │   ├── api.ts
+│   │   ├── layout.ts
+│   │   ├── search.ts
+│   │   ├── api.test.ts
+│   │   ├── clipboard.test.ts
+│   │   ├── conversationNodeText.test.ts
+│   │   ├── layout.test.ts
+│   │   └── search.test.ts
+│   ├── package-lock.json
+│   ├── package.json
+│   └── vite.config.ts
+├── alembic.ini
+├── docker-compose.yml
+└── README.md
+```
 
-## Follow-up Retry & Reliability
+## Data model and persistence
 
-- Failed AI follow-ups can be manually retried without retyping the prompt.
-- Each follow-up uses a unique `request_id`.
-- Retrying reuses the original `request_id` to prevent duplicate graph nodes and edges.
-- The backend handles duplicate requests safely using database uniqueness constraints.
-- Rate-limit and quota errors require the user to retry later; retries are never automatic.
-- The backend and frontend have automated tests covering retry behavior.
+SQLAlchemy models map the application graph to three PostgreSQL tables:
 
-## Windows local development
+| Table | Purpose |
+| --- | --- |
+| `conversations` | Conversation ID, optional title, and timestamps. |
+| `nodes` | Message and topic content, role, kind, branch, optional parent node, conversation, timestamps, and optional `request_id`. `Message` and `TopicNode` are node subtypes. |
+| `graph_edges` | Directed source/target relationships with an edge type such as `reply`, `continue`, `branch`, or `mentions`. |
 
-Prerequisites: Git, Python 3.11 or newer, Node.js with npm, Docker Desktop with Docker Compose, and a Gemini API key from Google AI Studio.
+Foreign keys connect nodes to conversations and parent nodes, and edges to conversations and endpoint nodes. The unique nullable index on `nodes.request_id` supports idempotent follow-up retries. Alembic migration history creates the initial schema and adds the retry ID index. Apply migrations with Alembic; the backend's startup seeding only inserts missing demo records and does not replace migrations.
 
-Run the following commands in PowerShell from the project root unless a step says otherwise.
+## API
 
-### 1. Start PostgreSQL
+All graph, search, and follow-up routes require HTTP Basic authentication. `GET /health` is public. Set `MEMORY_WEB_USERNAME` and `MEMORY_WEB_PASSWORD` in the backend environment. The current frontend loads the seeded `demo` conversation.
+
+| Method and path | Description |
+| --- | --- |
+| `GET /health` | Public service health response. |
+| `GET /api/conversations/{conversation_id}/graph` | Return conversation nodes and edges. |
+| `GET /api/conversations/{conversation_id}/search?q={query}` | Search message and topic content; returns matching node metadata and excerpts. Blank queries return no results. |
+| `POST /api/follow-ups` | Generate a follow-up from a parent node. The JSON body contains `conversation_id`, `parent_node_id`, `mode` (`continue` or `branch`), `prompt`, and `request_id`. Returns the created nodes and edges. |
+| `GET /docs` | FastAPI interactive API documentation. |
+
+Search ranks exact phrase matches first, then results matching more distinct query terms. Follow-up prompts must contain non-whitespace text and be no longer than 8,000 characters.
+
+## Local development
+
+### Prerequisites
+
+- Git
+- Python 3.11 or newer
+- Node.js and npm
+- Docker Desktop with Docker Compose, or an available PostgreSQL database
+- A Google Gemini API key for generating real AI responses
+
+### Windows (PowerShell)
+
+Run these commands from the repository root. Start the local PostgreSQL service:
 
 ```powershell
 docker compose up -d
 ```
 
-The Compose service makes PostgreSQL available on port `5432` and creates the local `memory_web` database. The Compose credentials are for local development only; do not reuse them in a hosted environment.
-
-### 2. Install and configure the backend
+Create the backend environment and install dependencies:
 
 ```powershell
 Set-Location .\backend
@@ -69,102 +159,123 @@ Copy-Item .env.example .env
 Set-Location ..
 ```
 
-Edit `backend\.env` locally and set `DATABASE_URL` to the PostgreSQL connection string for your environment. Set `GEMINI_API_KEY` to a key created in [Google AI Studio](https://aistudio.google.com/apikey), and set `MEMORY_WEB_USERNAME` and `MEMORY_WEB_PASSWORD` to credentials you choose for local API access. Keep `.env` private; protected API routes fail closed if credentials are missing. Do not paste these values into documentation or commit them. The Gemini settings and their defaults are listed below. Apply the existing migrations from the project root:
+Edit `backend\.env` locally. Set the required Gemini API key and API credentials; set `DATABASE_URL` if using a database other than the local Compose database. Keep real credentials out of source control. Apply the database migrations:
 
 ```powershell
 .\backend\.venv\Scripts\python.exe -m alembic -c alembic.ini upgrade head
 ```
 
-### 3. Start the backend
-
-In a PowerShell window:
+Start the backend in one PowerShell window:
 
 ```powershell
 Set-Location .\backend
-..\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
 ```
 
-The API listens at `http://127.0.0.1:8000`; interactive API documentation is at `http://127.0.0.1:8000/docs`.
-
-### 4. Start the frontend
-
-In a separate PowerShell window:
+Install and start the frontend in a second window:
 
 ```powershell
 Set-Location .\frontend
-npm.cmd install
+npm.cmd ci
 npm.cmd run dev
 ```
 
-Open the Vite URL printed in the terminal, normally `http://localhost:5173`.
+Open the Vite URL printed in the terminal. The frontend defaults to `http://127.0.0.1:8000` for the API; `VITE_API_URL` can override the API base URL.
 
-## Environment configuration
+### Linux and macOS (Bash)
 
-Set these variables in `backend\.env`. The default Gemini model is `gemini-3.5-flash-lite`; check Google's current [model documentation](https://ai.google.dev/gemini-api/docs/models/gemini-3.5-flash-lite) and [pricing and free-tier details](https://ai.google.dev/gemini-api/docs/pricing) before selecting a model. Free-tier quotas are limited, are subject to change, and are not unlimited.
+From the repository root, start PostgreSQL, create the Python environment, and install the backend:
 
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `GEMINI_API_KEY` | Required | Google Gemini API key. Keep it in the backend environment only; never expose it through frontend variables or responses. |
-| `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Gemini model identifier sent by the backend. |
-| `GEMINI_TIMEOUT` | `60` | Maximum API request time in seconds; must be a positive number. |
-| `MEMORY_WEB_USERNAME` | Required | HTTP Basic username for graph, search, and follow-up API routes. |
-| `MEMORY_WEB_PASSWORD` | Required | HTTP Basic password. Keep it only in the backend environment; never use a `VITE_*` variable. |
+```bash
+docker compose up -d
+cd backend
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+cp .env.example .env
+cd ..
+```
 
-`DATABASE_URL` must point to the intended PostgreSQL database. Keep actual credentials in the untracked local `.env`; never put passwords, API secrets, or `.env` contents in this README.
+Set the required values in `backend/.env`, then run migrations from the repository root:
 
-For production, configure `MEMORY_WEB_USERNAME` and `MEMORY_WEB_PASSWORD` as private backend service environment variables (for example, in Render's environment settings). Use a unique strong password; do not place either value in Cloudflare Pages variables or source control. The frontend prompts for credentials and holds them only in memory until the page reloads. HTTP Basic credentials are only Base64-encoded, not encrypted, so use HTTPS for browser-to-API traffic. CORS allows the local Vite origins and `https://memory-web-cvn.pages.dev`; CORS is not a substitute for authentication.
+```bash
+backend/.venv/bin/python -m alembic -c alembic.ini upgrade head
+```
 
-## API
+Start the backend in one terminal:
 
-- `GET /health` — public API health status; it returns only service status.
-- `GET /api/conversations/{conversation_id}/graph` — HTTP Basic-authenticated graph nodes and edges for a conversation; the current UI requests the seeded `demo` conversation.
-- `GET /api/conversations/{conversation_id}/search?q={query}` — HTTP Basic-authenticated, case-insensitive search of message and topic content in the selected conversation. Exact phrase matches rank first; other results match one or more distinct whitespace-separated query terms and rank by the number of terms found. Ties are ordered by creation time, then node ID. Returns node metadata and a matching content excerpt; blank queries return no results.
-- `POST /api/follow-ups` — HTTP Basic-authenticated creation of a follow-up from a parent node. JSON body fields: `conversation_id`, `parent_node_id`, `mode` (`continue` or `branch`), and `prompt`. Returns the created user node, Gemini-generated assistant node, and connecting edges.
-- `GET /docs` — interactive FastAPI documentation when the backend is running.
+```bash
+cd backend
+source .venv/bin/activate
+python -m uvicorn app.main:app --reload
+```
 
-## Tests and build
+Install and start the frontend in a second terminal:
 
-From the project root, run backend API tests:
+```bash
+cd frontend
+npm ci
+npm run dev
+```
+
+### Environment variables
+
+The backend loads `backend/.env`. Use placeholders in documentation and replace them only in your private local environment:
+
+```dotenv
+GEMINI_API_KEY=<your-gemini-api-key>
+GEMINI_MODEL=<gemini-model-name>
+GEMINI_TIMEOUT=<timeout-in-seconds>
+MEMORY_WEB_USERNAME=<api-username>
+MEMORY_WEB_PASSWORD=<strong-api-password>
+DATABASE_URL=<postgresql-connection-url>
+```
+
+| Variable | Purpose |
+| --- | --- |
+| `GEMINI_API_KEY` | Required by the backend to call Gemini. Keep it server-side only. |
+| `GEMINI_MODEL` | Gemini model identifier; defaults to `gemini-3.5-flash-lite` when unset. |
+| `GEMINI_TIMEOUT` | Gemini request timeout in seconds; defaults to `60` and must be positive. |
+| `MEMORY_WEB_USERNAME` | Required HTTP Basic username for protected API routes. |
+| `MEMORY_WEB_PASSWORD` | Required HTTP Basic password for protected API routes. |
+| `DATABASE_URL` | SQLAlchemy database URL. Defaults to the local PostgreSQL configuration used by Docker Compose. |
+| `VITE_API_URL` | Optional frontend build-time API base URL; defaults to `http://127.0.0.1:8000`. |
+
+Do not commit `.env` files or place credentials in frontend variables. `VITE_*` values are exposed to the browser bundle; never use them for secrets.
+
+## Testing and continuous integration
+
+Backend API tests use pytest and an isolated SQLite database; Gemini responses are mocked, so backend tests do not need an API key or make real model requests. Frontend tests run with Node's built-in test runner and cover API request/retry utilities, clipboard and text helpers, graph layout, and search.
+
+Run tests and build locally:
 
 ```powershell
 Set-Location .\backend
 .\.venv\Scripts\python.exe -m pytest tests -q
-Set-Location ..
-```
-
-Run frontend graph-layout tests and build the production bundle:
-
-```powershell
-Set-Location .\frontend
+Set-Location ..\frontend
 npm.cmd test
 npm.cmd run build
 ```
 
-The frontend test TypeScript project can also be checked directly:
+The GitHub Actions workflow runs on pushes and pull requests targeting `main`. It installs frontend dependencies with `npm ci`, runs frontend tests, and builds the production bundle using Node.js 22. A separate backend job installs `backend/requirements.txt` and runs `python -m pytest tests -q` on Python 3.11 with SQLite.
 
-```powershell
-npx.cmd tsc --project tsconfig.test.json
-```
+## Screenshots
 
-Backend tests mock Gemini; they do not require an API key, Gemini account, network access, or real API calls.
+Screenshots are not currently included in the repository. Add representative views of the conversation graph, node inspector, and search results here when image assets are available.
 
-## Limitations and planned improvements
+## Deployment
 
-**Current limitations**
+The live frontend and backend links are listed at the top of this README. The frontend uses the `pages.dev` host and the backend uses `onrender.com`; this repository does not include Cloudflare Pages or Render deployment manifests or dashboard settings. Configure the frontend's `VITE_API_URL` to the backend base URL at build time, and configure the backend's private environment variables in its hosting environment. The API CORS allowlist includes the deployed frontend origin.
 
-- This is a local prototype, not a production-ready or deployed service. HTTP Basic provides one shared backend credential, not user accounts or per-user authorization.
-- The UI currently loads the seeded `demo` conversation; it does not provide conversation creation or selection.
-- Demo topics are seeded rather than extracted automatically.
-- Assistant generation awaits a Gemini API request. The UI waits for it to complete; streaming responses are not implemented.
-- Context is deliberately bounded, so very long ancestry histories are truncated.
-- The Compose database credentials are development-only. The application has not been hardened for public network access or multi-user hosting.
+The service uses shared HTTP Basic credentials rather than individual user accounts. HTTP Basic is not encrypted by itself; use HTTPS in hosted environments and do not treat CORS as authentication.
 
-**Planned**
+## Project status and future improvements
 
-- Automatically extract topics from conversations.
-- Add user accounts and authentication.
-- Explore a browser extension and deployment.
+Memory Web is an actively developed prototype with a working graph UI, authenticated API, persistent PostgreSQL graph, Gemini follow-ups, retry handling, and automated CI. It is not a multi-user production application: the UI currently uses one seeded conversation, credentials are shared, AI generation is synchronous, and topics are seeded rather than extracted automatically.
 
-## Security and project status
+Potential future improvements:
 
-Do not commit `.env` files, database credentials, API credentials, or API keys. Never send `GEMINI_API_KEY` to the frontend or include it in logs or responses. Gemini free-tier access is subject to model availability and per-project quotas; Google AI Plus does not imply unlimited Gemini API usage. Before any hosted deployment, replace development database credentials, configure strong HTTP Basic credentials through the backend's secure environment settings, and restrict network access. HTTP Basic is a single shared credential and is not suitable for multi-user data isolation.
+- Add conversation creation and selection.
+- Extract topics automatically from conversation content.
+- Add user accounts and per-user authorization.
+- Explore streaming AI responses and additional conversation clients.
