@@ -36,9 +36,14 @@ The frontend currently loads the seeded `demo` conversation from the API at `htt
 
 - **Ctrl + K:** Focus the conversation search input.
 
-### AI follow-up retries
+## Follow-up Retry & Reliability
 
-If an AI follow-up fails, users can manually retry it without retyping the prompt. The retry keeps the original Branch or Continue mode and parent node, so Gemini receives the same conversation context. A request ID makes replaying the same request idempotent, preventing duplicate graph records if the original result was saved but not received by the frontend. Quota or rate-limit errors require waiting before retrying; retries are never automatic.
+- Failed AI follow-ups can be manually retried without retyping the prompt.
+- Each follow-up uses a unique `request_id`.
+- Retrying reuses the original `request_id` to prevent duplicate graph nodes and edges.
+- The backend handles duplicate requests safely using database uniqueness constraints.
+- Rate-limit and quota errors require the user to retry later; retries are never automatic.
+- The backend and frontend have automated tests covering retry behavior.
 
 ## Windows local development
 
