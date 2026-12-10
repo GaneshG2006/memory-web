@@ -37,6 +37,7 @@ import {
 } from './api'
 import { copyTextToClipboard } from './clipboard'
 import { getConversationNodeText } from './conversationNodeText'
+import { shouldHandleFitViewShortcut } from './keyboard'
 import './search.css'
 
 type GraphResponse = { nodes: ApiNode[]; edges: ApiEdge[] }
@@ -174,6 +175,18 @@ export default function App() {
     return () => {
       if (searchCopyTimeout.current) clearTimeout(searchCopyTimeout.current)
     }
+  }, [])
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (!shouldHandleFitViewShortcut(event, event.target)) return
+
+      event.preventDefault()
+      flowInstance.current?.fitView({ padding: 0.22 })
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
   }, [])
 
   useEffect(() => {

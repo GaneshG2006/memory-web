@@ -1,0 +1,51 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import {
+  isEditableKeyboardTarget,
+  shouldHandleFitViewShortcut,
+} from './keyboard.ts'
+
+function keyboardEvent(overrides: Partial<{
+  key: string
+  ctrlKey: boolean
+  metaKey: boolean
+  altKey: boolean
+  isComposing: boolean
+}> = {}) {
+  return {
+    key: 'f',
+    ctrlKey: false,
+    metaKey: false,
+    altKey: false,
+    isComposing: false,
+    ...overrides,
+  }
+}
+
+test('F triggers the fit-view shortcut', () => {
+  assert.equal(shouldHandleFitViewShortcut(keyboardEvent(), { tagName: 'BODY' }), true)
+  assert.equal(shouldHandleFitViewShortcut(keyboardEvent({ key: 'F' }), null), true)
+})
+
+test('fit-view shortcut ignores inputs, textareas, and editable elements', () => {
+  assert.equal(isEditableKeyboardTarget({ tagName: 'INPUT' }), true)
+  assert.equal(isEditableKeyboardTarget({ tagName: 'TEXTAREA' }), true)
+  assert.equal(isEditableKeyboardTarget({ isContentEditable: true }), true)
+  assert.equal(isEditableKeyboardTarget({
+    closest: (selectors: string) => selectors.includes('[contenteditable]')
+      ? {}
+      : null,
+  }), true)
+
+  assert.equal(shouldHandleFitViewShortcut(keyboardEvent(), { tagName: 'INPUT' }), false)
+  assert.equal(shouldHandleFitViewShortcut(keyboardEvent(), { tagName: 'TEXTAREA' }), false)
+  assert.equal(shouldHandleFitViewShortcut(keyboardEvent(), { isContentEditable: true }), false)
+})
+
+test('fit-view shortcut does not interfere with modifier shortcuts', () => {
+  assert.equal(shouldHandleFitViewShortcut(keyboardEvent({ ctrlKey: true, key: 'k' }), null), false)
+  assert.equal(shouldHandleFitViewShortcut(keyboardEvent({ ctrlKey: true }), null), false)
+  assert.equal(shouldHandleFitViewShortcut(keyboardEvent({ metaKey: true }), null), false)
+  assert.equal(shouldHandleFitViewShortcut(keyboardEvent({ altKey: true }), null), false)
+  assert.equal(shouldHandleFitViewShortcut(keyboardEvent({ isComposing: true }), null), false)
+})
