@@ -281,6 +281,46 @@ button {
   opacity: .52;
 }
 
+.conversation-link-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  flex: 0 0 auto;
+  min-width: 30px;
+  height: 30px;
+  border: 1px solid #363636;
+  border-radius: 7px;
+  padding: 7px;
+  background: #1b1b1b;
+  color: #cbcbcb;
+  font-size: 10px;
+  cursor: pointer;
+  transition: border-color .16s ease, background .16s ease, color .16s ease;
+}
+
+.conversation-link-button:hover:not(:disabled),
+.conversation-link-button:focus-visible {
+  border-color: #5c5c5c;
+  background: #222222;
+  color: #eaeaea;
+}
+
+.conversation-link-button:disabled {
+  cursor: not-allowed;
+  opacity: .52;
+}
+
+.conversation-link-button.is-copied {
+  border-color: #707070;
+  color: #e7e7e7;
+}
+
+.conversation-link-button.is-failed {
+  border-color: #555555;
+  color: #a6a6a6;
+}
+
 .back-to-top {
   position: fixed;
   z-index: 5;
@@ -1186,6 +1226,10 @@ textarea::placeholder {
   }
 
   .refresh-button span {
+    display: none;
+  }
+
+  .conversation-link-button span {
     display: none;
   }
 }

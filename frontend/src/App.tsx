@@ -36,6 +36,7 @@ import {
   type FollowUpRequest,
 } from './api'
 import { copyTextToClipboard } from './clipboard'
+import { getConversationLink } from './conversationLink'
 import { getConversationNodeText } from './conversationNodeText'
 import { shouldHandleFitViewShortcut } from './keyboard'
 import './search.css'
@@ -43,6 +44,7 @@ import './search.css'
 type GraphResponse = { nodes: ApiNode[]; edges: ApiEdge[] }
 type SearchResponse = { results: SearchResult[] }
 const AUTHENTICATION_ERROR = 'Authentication failed. Check the username and password, then try again.'
+const DEMO_CONVERSATION_ID = 'demo'
 
 type ConversationNodeData = {
   kind: string
@@ -146,12 +148,14 @@ export default function App() {
   const [nodes, setNodes, onNodesChange] = useNodesState<Node>([])
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([])
   const [selected, setSelected] = useState<ApiNode | null>(null)
+  const [activeConversationId, setActiveConversationId] = useState<string | null>(null)
   const [allMessages, setAllMessages] = useState<ApiNode[]>([])
   const [mode, setMode] = useState<'continue' | 'branch'>('branch')
   const [prompt, setPrompt] = useState('')
   const [searchQuery, setSearchQuery] = useState('')
   const [searchResults, setSearchResults] = useState<SearchResult[]>([])
   const [searchCopyFeedback, setSearchCopyFeedback] = useState<{ id: string; status: 'copied' | 'failed' } | null>(null)
+  const [conversationLinkCopyFeedback, setConversationLinkCopyFeedback] = useState<'copied' | 'failed' | null>(null)
   const [searchError, setSearchError] = useState('')
   const [searchBusy, setSearchBusy] = useState(false)
   const [hasSearched, setHasSearched] = useState(false)
@@ -169,11 +173,13 @@ export default function App() {
   const searchInputRef = useRef<HTMLInputElement | null>(null)
   const inspectorRef = useRef<HTMLElement | null>(null)
   const searchCopyTimeout = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const conversationLinkCopyTimeout = useRef<ReturnType<typeof setTimeout> | null>(null)
   const followUpSubmissionInProgress = useRef(false)
 
   useEffect(() => {
     return () => {
       if (searchCopyTimeout.current) clearTimeout(searchCopyTimeout.current)
+      if (conversationLinkCopyTimeout.current) clearTimeout(conversationLinkCopyTimeout.current)
     }
   }, [])
 
@@ -211,6 +217,7 @@ export default function App() {
     setNodes([])
     setEdges([])
     setSelected(null)
+    setActiveConversationId(null)
     setSearchResults([])
     setAuthError(AUTHENTICATION_ERROR)
     setStatus('Authentication required.')
@@ -224,7 +231,7 @@ export default function App() {
 
     setAuthBusy(true)
     try {
-      const response = await apiFetch('/api/conversations/demo/graph', credentials)
+      const response = await apiFetch(`/api/conversations/${DEMO_CONVERSATION_ID}/graph`, credentials)
       if (response.status === 401) {
         handleUnauthorized()
         return
@@ -241,9 +248,9 @@ export default function App() {
       }
       setAllMessages(graph.nodes)
 
-      const saved = getSessionPositions('demo')
+      const saved = getSessionPositions(DEMO_CONVERSATION_ID)
       const positions = calculateGraphLayout(graph.nodes, graph.edges, saved)
-      saveSessionPositions('demo', positions)
+      saveSessionPositions(DEMO_CONVERSATION_ID, positions)
 
       setNodes(buildFlowNodes(graph.nodes, positions))
       setEdges(graph.edges.map((edge) => ({
@@ -255,8 +262,10 @@ export default function App() {
         labelBgPadding: [5, 3],
         labelBgBorderRadius: 5,
       })))
+      setActiveConversationId(DEMO_CONVERSATION_ID)
       setStatus('Connected · demo conversation')
     } catch (error) {
+      setActiveConversationId(null)
       setStatus(
         error instanceof TypeError && error.message.includes('fetch')
           ? 'API offline · start FastAPI in the backend folder'
@@ -301,7 +310,7 @@ export default function App() {
         return
       }
       const response = await apiFetch(
-        `/api/conversations/demo/search?q=${encodeURIComponent(query)}`,
+        `/api/conversations/${DEMO_CONVERSATION_ID}/search?q=${encodeURIComponent(query)}`,
         credentials,
       )
       if (response.status === 401) {
@@ -341,6 +350,21 @@ export default function App() {
     searchCopyTimeout.current = setTimeout(() => setSearchCopyFeedback(null), 1800)
   }
 
+  async function copyConversationLink() {
+    if (!activeConversationId) return
+
+    try {
+      const url = getConversationLink(activeConversationId, window.location.href)
+      await copyTextToClipboard(url)
+      setConversationLinkCopyFeedback('copied')
+    } catch {
+      setConversationLinkCopyFeedback('failed')
+    }
+
+    if (conversationLinkCopyTimeout.current) clearTimeout(conversationLinkCopyTimeout.current)
+    conversationLinkCopyTimeout.current = setTimeout(() => setConversationLinkCopyFeedback(null), 1800)
+  }
+
   function selectSearchResult(result: SearchResult) {
     const selection = resolveSearchSelection(result.id, allMessages, nodes)
     if (!selection) {
@@ -366,7 +390,7 @@ export default function App() {
   }, [setEdges])
 
   const onNodeDragStop = useCallback((_: unknown, node: Node) => {
-    updateSingleSessionPosition('demo', node.id, node.position)
+    updateSingleSessionPosition(DEMO_CONVERSATION_ID, node.id, node.position)
   }, [])
 
   const handleNodesChange: typeof onNodesChange = useCallback(
@@ -374,7 +398,7 @@ export default function App() {
       onNodesChange(changes)
       for (const change of changes) {
         if (change.type === 'position' && change.position && !change.dragging) {
-          updateSingleSessionPosition('demo', change.id, change.position)
+          updateSingleSessionPosition(DEMO_CONVERSATION_ID, change.id, change.position)
         }
       }
     },
@@ -392,7 +416,7 @@ export default function App() {
 
     const request = resolveFollowUpRequest(
       {
-        conversation_id: 'demo',
+        conversation_id: DEMO_CONVERSATION_ID,
         parent_node_id: selectedNode?.id ?? '',
         mode,
         prompt,
@@ -486,6 +510,27 @@ export default function App() {
             <span className={`connection-status${status.startsWith('Connected') ? ' is-connected' : ''}`}>
               <span className="status-dot" />{status}
             </span>
+            <button
+              className={`conversation-link-button${conversationLinkCopyFeedback ? ` is-${conversationLinkCopyFeedback}` : ''}`}
+              type="button"
+              disabled={!activeConversationId}
+              aria-label={conversationLinkCopyFeedback === 'copied'
+                ? 'Conversation link copied'
+                : conversationLinkCopyFeedback === 'failed'
+                  ? 'Copy conversation link failed'
+                  : 'Copy conversation link'}
+              title={conversationLinkCopyFeedback === 'copied'
+                ? 'Link copied'
+                : conversationLinkCopyFeedback === 'failed'
+                  ? 'Copy failed'
+                  : 'Copy conversation link'}
+              onClick={() => void copyConversationLink()}
+            >
+              {conversationLinkCopyFeedback === 'copied' ? <Check size={14} /> : <Copy size={14} />}
+              {conversationLinkCopyFeedback && (
+                <span>{conversationLinkCopyFeedback === 'copied' ? 'Copied' : 'Copy failed'}</span>
+              )}
+            </button>
             <button className="refresh-button" onClick={() => void refresh()} disabled={!credentials || authBusy}>
               <RotateCw size={14} className={authBusy ? 'is-spinning' : ''} />
               <span>Refresh</span>
