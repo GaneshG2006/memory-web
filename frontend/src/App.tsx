@@ -519,11 +519,7 @@ export default function App() {
                 : conversationLinkCopyFeedback === 'failed'
                   ? 'Copy conversation link failed'
                   : 'Copy conversation link'}
-              title={conversationLinkCopyFeedback === 'copied'
-                ? 'Link copied'
-                : conversationLinkCopyFeedback === 'failed'
-                  ? 'Copy failed'
-                  : 'Copy conversation link'}
+              title="Copy conversation link"
               onClick={() => void copyConversationLink()}
             >
               {conversationLinkCopyFeedback === 'copied' ? <Check size={14} /> : <Copy size={14} />}
