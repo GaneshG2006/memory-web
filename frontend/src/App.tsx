@@ -552,13 +552,17 @@ export default function App() {
                   placeholder="Search messages and topics…"
                   aria-label="Search messages and topics"
                 />
+                {searchQuery.length > 0 && (
+                  <span className="search-character-count" aria-label={`${searchQuery.length} characters`}>
+                    {searchQuery.length}
+                  </span>
+                )}
                 <kbd className="search-shortcut-hint" aria-hidden="true">Ctrl + K</kbd>
               </label>
               <button className="search-button" type="submit" disabled={!credentials || searchBusy}>
                 {searchBusy ? 'Searching…' : 'Search'}
               </button>
             </form>
-            <p className="search-character-count">{searchQuery.length} characters</p>
             {searchError ? (
               <p className="search-message search-error" role="alert">{searchError}</p>
             ) : searchBusy ? (

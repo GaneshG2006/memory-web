@@ -89,10 +89,10 @@
 }
 
 .search-character-count {
-  margin: 0;
+  flex: 0 0 auto;
   color: #666666;
   font-size: 9px;
-  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 .search-message {
