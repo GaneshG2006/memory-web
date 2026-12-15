@@ -34,3 +34,11 @@ export function shouldHandleFitViewShortcut(
     && event.isComposing !== true
     && !isEditableKeyboardTarget(target)
 }
+
+export function shouldClearSearchOnEscape(
+  key: string,
+  target: unknown,
+  searchInput: unknown,
+): boolean {
+  return key === 'Escape' && target === searchInput
+}

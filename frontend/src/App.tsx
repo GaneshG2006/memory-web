@@ -38,7 +38,7 @@ import {
 import { copyTextToClipboard } from './clipboard'
 import { getConversationLink } from './conversationLink'
 import { getConversationNodeText } from './conversationNodeText'
-import { shouldHandleFitViewShortcut } from './keyboard'
+import { shouldClearSearchOnEscape, shouldHandleFitViewShortcut } from './keyboard'
 import './search.css'
 
 type GraphResponse = { nodes: ApiNode[]; edges: ApiEdge[] }
@@ -548,6 +548,14 @@ export default function App() {
                     setSearchResults([])
                     setSearchError('')
                     setHasSearched(false)
+                  }}
+                  onKeyDown={(event) => {
+                    if (shouldClearSearchOnEscape(event.key, event.target, searchInputRef.current)) {
+                      setSearchQuery('')
+                      setSearchResults([])
+                      setSearchError('')
+                      setHasSearched(false)
+                    }
                   }}
                   placeholder="Search messages and topics…"
                   aria-label="Search messages and topics"

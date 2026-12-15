@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   isEditableKeyboardTarget,
+  shouldClearSearchOnEscape,
   shouldHandleFitViewShortcut,
 } from './keyboard.ts'
 
@@ -48,4 +49,12 @@ test('fit-view shortcut does not interfere with modifier shortcuts', () => {
   assert.equal(shouldHandleFitViewShortcut(keyboardEvent({ metaKey: true }), null), false)
   assert.equal(shouldHandleFitViewShortcut(keyboardEvent({ altKey: true }), null), false)
   assert.equal(shouldHandleFitViewShortcut(keyboardEvent({ isComposing: true }), null), false)
+})
+
+test('Escape clears only when the search input is the target', () => {
+  const searchInput = { tagName: 'INPUT' }
+
+  assert.equal(shouldClearSearchOnEscape('Escape', searchInput, searchInput), true)
+  assert.equal(shouldClearSearchOnEscape('Escape', { tagName: 'BODY' }, searchInput), false)
+  assert.equal(shouldClearSearchOnEscape('Enter', searchInput, searchInput), false)
 })
