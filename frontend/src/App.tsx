@@ -21,9 +21,11 @@ import {
   type Position,
 } from './layout'
 import {
+  getClearedSearchState,
   getSearchStatus,
   normalizeSearchQuery,
   resolveSearchSelection,
+  shouldShowClearSearchButton,
   type SearchResult,
 } from './search'
 import {
@@ -171,6 +173,7 @@ export default function App() {
   const [showBackToTop, setShowBackToTop] = useState(false)
   const flowInstance = useRef<ReactFlowInstance | null>(null)
   const searchInputRef = useRef<HTMLInputElement | null>(null)
+  const searchRequestId = useRef(0)
   const inspectorRef = useRef<HTMLElement | null>(null)
   const searchCopyTimeout = useRef<ReturnType<typeof setTimeout> | null>(null)
   const conversationLinkCopyTimeout = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -295,13 +298,28 @@ export default function App() {
     [selected, allMessages],
   )
 
+  function clearSearch() {
+    searchRequestId.current += 1
+    const clearedSearch = getClearedSearchState()
+    setSearchQuery(clearedSearch.query)
+    setSearchResults(clearedSearch.results)
+    setSearchError(clearedSearch.error)
+    setHasSearched(clearedSearch.hasSearched)
+    setSearchBusy(false)
+    searchInputRef.current?.focus()
+  }
+
   async function submitSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    const requestId = ++searchRequestId.current
     const query = normalizeSearchQuery(searchQuery)
     setSearchError('')
     setSearchResults([])
     setHasSearched(true)
-    if (!query) return
+    if (!query) {
+      setSearchBusy(false)
+      return
+    }
 
     setSearchBusy(true)
     try {
@@ -313,6 +331,7 @@ export default function App() {
         `/api/conversations/${DEMO_CONVERSATION_ID}/search?q=${encodeURIComponent(query)}`,
         credentials,
       )
+      if (requestId !== searchRequestId.current) return
       if (response.status === 401) {
         handleUnauthorized()
         setSearchError(AUTHENTICATION_ERROR)
@@ -327,11 +346,14 @@ export default function App() {
       } catch {
         throw new Error('Received invalid JSON from API')
       }
+      if (requestId !== searchRequestId.current) return
       setSearchResults(result.results)
     } catch (error) {
-      setSearchError(error instanceof Error ? error.message : 'Could not search conversation')
+      if (requestId === searchRequestId.current) {
+        setSearchError(error instanceof Error ? error.message : 'Could not search conversation')
+      }
     } finally {
-      setSearchBusy(false)
+      if (requestId === searchRequestId.current) setSearchBusy(false)
     }
   }
 
@@ -537,36 +559,45 @@ export default function App() {
           <div className="graph-area">
           <section className="conversation-search" aria-label="Search conversation">
             <form className="search-form" onSubmit={(event) => void submitSearch(event)}>
-              <label className="search-input-wrap">
+              <div className="search-input-wrap">
                 <Search size={16} aria-hidden="true" />
                 <input
                   ref={searchInputRef}
                   type="search"
                   value={searchQuery}
                   onChange={(event) => {
+                    searchRequestId.current += 1
                     setSearchQuery(event.target.value)
                     setSearchResults([])
                     setSearchError('')
                     setHasSearched(false)
+                    setSearchBusy(false)
                   }}
                   onKeyDown={(event) => {
                     if (shouldClearSearchOnEscape(event.key, event.target, searchInputRef.current)) {
-                      setSearchQuery('')
-                      setSearchResults([])
-                      setSearchError('')
-                      setHasSearched(false)
+                      clearSearch()
                     }
                   }}
                   placeholder="Search messages and topics…"
                   aria-label="Search messages and topics"
                 />
-                {searchQuery.length > 0 && (
+                {shouldShowClearSearchButton(searchQuery) && (
+                  <button
+                    className="search-clear-button"
+                    type="button"
+                    aria-label="Clear search"
+                    onClick={clearSearch}
+                  >
+                    <span aria-hidden="true">×</span>
+                  </button>
+                )}
+                {shouldShowClearSearchButton(searchQuery) && (
                   <span className="search-character-count" aria-label={`${searchQuery.length} characters`}>
                     {searchQuery.length}
                   </span>
                 )}
                 <kbd className="search-shortcut-hint" aria-hidden="true">Ctrl + K</kbd>
-              </label>
+              </div>
               <button className="search-button" type="submit" disabled={!credentials || searchBusy}>
                 {searchBusy ? 'Searching…' : 'Search'}
               </button>

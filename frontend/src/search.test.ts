@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
+  getClearedSearchState,
   getSearchStatus,
   normalizeSearchQuery,
   resolveSearchSelection,
+  shouldShowClearSearchButton,
 } from './search.ts'
 import type { ApiNode } from './layout.ts'
 
@@ -18,6 +20,17 @@ test('search reports when there are no matching nodes', () => {
     'No matching messages or topics.',
   )
   assert.equal(getSearchStatus('match', 1, true), '1 result found.')
+})
+
+test('clear search button visibility and action reset the search state', () => {
+  assert.equal(shouldShowClearSearchButton(''), false)
+  assert.equal(shouldShowClearSearchButton('memory'), true)
+  assert.deepEqual(getClearedSearchState(), {
+    query: '',
+    results: [],
+    error: '',
+    hasSearched: false,
+  })
 })
 
 test('search result focus resolves the existing graph node position', () => {

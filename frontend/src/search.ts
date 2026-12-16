@@ -10,6 +10,24 @@ export type SearchResult = {
   excerpt: string
 }
 
+export function shouldShowClearSearchButton(query: string): boolean {
+  return query.length > 0
+}
+
+export function getClearedSearchState(): {
+  query: string
+  results: SearchResult[]
+  error: string
+  hasSearched: boolean
+} {
+  return {
+    query: '',
+    results: [],
+    error: '',
+    hasSearched: false,
+  }
+}
+
 export function normalizeSearchQuery(query: string): string {
   return query.trim()
 }

@@ -48,6 +48,33 @@
   color: #767676;
 }
 
+.search-clear-button {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: 4px;
+  padding: 0;
+  background: transparent;
+  color: #8b8b8b;
+  font: inherit;
+  font-size: 17px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.search-clear-button:hover {
+  color: #f0f0f0;
+}
+
+.search-clear-button:focus-visible {
+  outline: 1px solid #bdbdbd;
+  outline-offset: 1px;
+}
+
 .search-shortcut-hint {
   flex: 0 0 auto;
   border: 1px solid #343434;
