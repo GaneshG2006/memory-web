@@ -28,6 +28,14 @@ export function getClearedSearchState(): {
   }
 }
 
+export function clearSearchAndFocus(
+  clearSearchState: () => void,
+  searchInput: Pick<HTMLInputElement, 'focus'> | null,
+): void {
+  clearSearchState()
+  searchInput?.focus()
+}
+
 export function normalizeSearchQuery(query: string): string {
   return query.trim()
 }

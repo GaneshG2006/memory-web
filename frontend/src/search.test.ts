@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
+  clearSearchAndFocus,
   getClearedSearchState,
   getSearchStatus,
   normalizeSearchQuery,
@@ -31,6 +32,21 @@ test('clear search button visibility and action reset the search state', () => {
     error: '',
     hasSearched: false,
   })
+})
+
+test('clearing search from its button returns focus to the search input', () => {
+  let searchQuery = 'memory'
+  let focusReturned = false
+
+  clearSearchAndFocus(
+    () => {
+      searchQuery = getClearedSearchState().query
+    },
+    { focus: () => { focusReturned = true } },
+  )
+
+  assert.equal(searchQuery, '')
+  assert.equal(focusReturned, true)
 })
 
 test('search result focus resolves the existing graph node position', () => {

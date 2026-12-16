@@ -21,6 +21,7 @@ import {
   type Position,
 } from './layout'
 import {
+  clearSearchAndFocus,
   getClearedSearchState,
   getSearchStatus,
   normalizeSearchQuery,
@@ -299,14 +300,15 @@ export default function App() {
   )
 
   function clearSearch() {
-    searchRequestId.current += 1
-    const clearedSearch = getClearedSearchState()
-    setSearchQuery(clearedSearch.query)
-    setSearchResults(clearedSearch.results)
-    setSearchError(clearedSearch.error)
-    setHasSearched(clearedSearch.hasSearched)
-    setSearchBusy(false)
-    searchInputRef.current?.focus()
+    clearSearchAndFocus(() => {
+      searchRequestId.current += 1
+      const clearedSearch = getClearedSearchState()
+      setSearchQuery(clearedSearch.query)
+      setSearchResults(clearedSearch.results)
+      setSearchError(clearedSearch.error)
+      setHasSearched(clearedSearch.hasSearched)
+      setSearchBusy(false)
+    }, searchInputRef.current)
   }
 
   async function submitSearch(event: FormEvent<HTMLFormElement>) {
