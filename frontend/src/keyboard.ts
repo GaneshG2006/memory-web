@@ -35,6 +35,18 @@ export function shouldHandleFitViewShortcut(
     && !isEditableKeyboardTarget(target)
 }
 
+export function shouldFocusSearchOnSlash(
+  event: FitViewKeyboardEvent,
+  target: unknown,
+): boolean {
+  return event.key === '/'
+    && !event.ctrlKey
+    && !event.metaKey
+    && !event.altKey
+    && event.isComposing !== true
+    && !isEditableKeyboardTarget(target)
+}
+
 export function shouldClearSearchOnEscape(
   key: string,
   target: unknown,

@@ -41,7 +41,11 @@ import {
 import { copyTextToClipboard } from './clipboard'
 import { getConversationLink } from './conversationLink'
 import { getConversationNodeText } from './conversationNodeText'
-import { shouldClearSearchOnEscape, shouldHandleFitViewShortcut } from './keyboard'
+import {
+  shouldClearSearchOnEscape,
+  shouldFocusSearchOnSlash,
+  shouldHandleFitViewShortcut,
+} from './keyboard'
 import './search.css'
 
 type GraphResponse = { nodes: ApiNode[]; edges: ApiEdge[] }
@@ -189,10 +193,16 @@ export default function App() {
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (!shouldHandleFitViewShortcut(event, event.target)) return
+      if (shouldHandleFitViewShortcut(event, event.target)) {
+        event.preventDefault()
+        flowInstance.current?.fitView({ padding: 0.22 })
+        return
+      }
 
-      event.preventDefault()
-      flowInstance.current?.fitView({ padding: 0.22 })
+      if (shouldFocusSearchOnSlash(event, event.target)) {
+        event.preventDefault()
+        searchInputRef.current?.focus()
+      }
     }
 
     window.addEventListener('keydown', handleKeyDown)

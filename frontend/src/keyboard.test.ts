@@ -3,6 +3,7 @@ import test from 'node:test'
 import {
   isEditableKeyboardTarget,
   shouldClearSearchOnEscape,
+  shouldFocusSearchOnSlash,
   shouldHandleFitViewShortcut,
 } from './keyboard.ts'
 
@@ -49,6 +50,22 @@ test('fit-view shortcut does not interfere with modifier shortcuts', () => {
   assert.equal(shouldHandleFitViewShortcut(keyboardEvent({ metaKey: true }), null), false)
   assert.equal(shouldHandleFitViewShortcut(keyboardEvent({ altKey: true }), null), false)
   assert.equal(shouldHandleFitViewShortcut(keyboardEvent({ isComposing: true }), null), false)
+})
+
+test('slash focuses search outside editable elements', () => {
+  assert.equal(shouldFocusSearchOnSlash(keyboardEvent({ key: '/' }), { tagName: 'BODY' }), true)
+  assert.equal(shouldFocusSearchOnSlash(keyboardEvent({ key: '/' }), null), true)
+})
+
+test('slash ignores inputs, textareas, editable elements, and modifiers', () => {
+  assert.equal(shouldFocusSearchOnSlash(keyboardEvent({ key: '/' }), { tagName: 'INPUT' }), false)
+  assert.equal(shouldFocusSearchOnSlash(keyboardEvent({ key: '/' }), { tagName: 'TEXTAREA' }), false)
+  assert.equal(shouldFocusSearchOnSlash(keyboardEvent({ key: '/' }), { isContentEditable: true }), false)
+  assert.equal(shouldFocusSearchOnSlash(keyboardEvent({ key: '/', ctrlKey: true }), null), false)
+  assert.equal(shouldFocusSearchOnSlash(keyboardEvent({ key: '/', metaKey: true }), null), false)
+  assert.equal(shouldFocusSearchOnSlash(keyboardEvent({ key: '/', altKey: true }), null), false)
+  assert.equal(shouldFocusSearchOnSlash(keyboardEvent({ key: '/', isComposing: true }), null), false)
+  assert.equal(shouldFocusSearchOnSlash(keyboardEvent({ key: 'k', ctrlKey: true }), null), false)
 })
 
 test('Escape clears only when the search input is the target', () => {
