@@ -7,6 +7,7 @@ import {
   normalizeSearchQuery,
   resolveSearchSelection,
   shouldShowClearSearchButton,
+  shouldShowSearchShortcutHint,
 } from './search.ts'
 import type { ApiNode } from './layout.ts'
 
@@ -32,6 +33,11 @@ test('clear search button visibility and action reset the search state', () => {
     error: '',
     hasSearched: false,
   })
+})
+
+test('search shortcut hint is visible only when the search query is empty', () => {
+  assert.equal(shouldShowSearchShortcutHint(''), true)
+  assert.equal(shouldShowSearchShortcutHint('memory'), false)
 })
 
 test('clearing search from its button returns focus to the search input', () => {

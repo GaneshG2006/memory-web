@@ -27,6 +27,7 @@ import {
   normalizeSearchQuery,
   resolveSearchSelection,
   shouldShowClearSearchButton,
+  shouldShowSearchShortcutHint,
   type SearchResult,
 } from './search'
 import {
@@ -608,7 +609,9 @@ export default function App() {
                     {searchQuery.length}
                   </span>
                 )}
-                <kbd className="search-shortcut-hint" aria-hidden="true">Ctrl + K</kbd>
+                {shouldShowSearchShortcutHint(searchQuery) && (
+                  <kbd className="search-shortcut-hint" aria-hidden="true">/</kbd>
+                )}
               </div>
               <button className="search-button" type="submit" disabled={!credentials || searchBusy}>
                 {searchBusy ? 'Searching…' : 'Search'}

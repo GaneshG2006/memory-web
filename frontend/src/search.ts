@@ -14,6 +14,10 @@ export function shouldShowClearSearchButton(query: string): boolean {
   return query.length > 0
 }
 
+export function shouldShowSearchShortcutHint(query: string): boolean {
+  return query.length === 0
+}
+
 export function getClearedSearchState(): {
   query: string
   results: SearchResult[]
