@@ -10,6 +10,8 @@ export type SearchResult = {
   excerpt: string
 }
 
+export const SEARCH_SHORTCUT_TOOLTIP = 'Press / to focus search'
+
 export function shouldShowClearSearchButton(query: string): boolean {
   return query.length > 0
 }

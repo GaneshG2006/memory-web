@@ -6,6 +6,7 @@ import {
   getSearchStatus,
   normalizeSearchQuery,
   resolveSearchSelection,
+  SEARCH_SHORTCUT_TOOLTIP,
   shouldShowClearSearchButton,
   shouldShowSearchShortcutHint,
 } from './search.ts'
@@ -38,6 +39,7 @@ test('clear search button visibility and action reset the search state', () => {
 test('search shortcut hint is visible only when the search query is empty', () => {
   assert.equal(shouldShowSearchShortcutHint(''), true)
   assert.equal(shouldShowSearchShortcutHint('memory'), false)
+  assert.equal(SEARCH_SHORTCUT_TOOLTIP, 'Press / to focus search')
 })
 
 test('clearing search from its button returns focus to the search input', () => {

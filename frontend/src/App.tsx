@@ -26,6 +26,7 @@ import {
   getSearchStatus,
   normalizeSearchQuery,
   resolveSearchSelection,
+  SEARCH_SHORTCUT_TOOLTIP,
   shouldShowClearSearchButton,
   shouldShowSearchShortcutHint,
   type SearchResult,
@@ -610,7 +611,21 @@ export default function App() {
                   </span>
                 )}
                 {shouldShowSearchShortcutHint(searchQuery) && (
-                  <kbd className="search-shortcut-hint" aria-hidden="true">/</kbd>
+                  <span className="search-shortcut-hint-wrap">
+                    <kbd
+                      className="search-shortcut-hint"
+                      tabIndex={0}
+                      aria-describedby="search-shortcut-tooltip"
+                      title={SEARCH_SHORTCUT_TOOLTIP}
+                    >/</kbd>
+                    <span
+                      className="search-shortcut-tooltip"
+                      id="search-shortcut-tooltip"
+                      role="tooltip"
+                    >
+                      {SEARCH_SHORTCUT_TOOLTIP}
+                    </span>
+                  </span>
                 )}
               </div>
               <button className="search-button" type="submit" disabled={!credentials || searchBusy}>
