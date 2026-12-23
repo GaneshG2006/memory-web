@@ -2,10 +2,13 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   clearSearchAndFocus,
+  getSearchCharacterCount,
   getClearedSearchState,
   getSearchStatus,
+  limitSearchQuery,
   normalizeSearchQuery,
   resolveSearchSelection,
+  SEARCH_MAX_LENGTH,
   SEARCH_SHORTCUT_TOOLTIP,
   shouldShowClearSearchButton,
   shouldShowSearchShortcutHint,
@@ -40,6 +43,14 @@ test('search shortcut hint is visible only when the search query is empty', () =
   assert.equal(shouldShowSearchShortcutHint(''), true)
   assert.equal(shouldShowSearchShortcutHint('memory'), false)
   assert.equal(SEARCH_SHORTCUT_TOOLTIP, 'Press / to focus search')
+})
+
+test('search query has a 200 character limit and character count indicator', () => {
+  assert.equal(SEARCH_MAX_LENGTH, 200)
+  assert.equal(limitSearchQuery('a'.repeat(201)).length, 200)
+  assert.equal(getSearchCharacterCount(''), '0/200')
+  assert.equal(getSearchCharacterCount('memory'), '6/200')
+  assert.equal(getSearchCharacterCount('a'.repeat(201)), '200/200')
 })
 
 test('clearing search from its button returns focus to the search input', () => {

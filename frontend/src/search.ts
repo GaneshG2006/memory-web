@@ -11,6 +11,15 @@ export type SearchResult = {
 }
 
 export const SEARCH_SHORTCUT_TOOLTIP = 'Press / to focus search'
+export const SEARCH_MAX_LENGTH = 200
+
+export function limitSearchQuery(query: string): string {
+  return query.slice(0, SEARCH_MAX_LENGTH)
+}
+
+export function getSearchCharacterCount(query: string): string {
+  return `${limitSearchQuery(query).length}/${SEARCH_MAX_LENGTH}`
+}
 
 export function shouldShowClearSearchButton(query: string): boolean {
   return query.length > 0

@@ -22,10 +22,13 @@ import {
 } from './layout'
 import {
   clearSearchAndFocus,
+  getSearchCharacterCount,
   getClearedSearchState,
   getSearchStatus,
+  limitSearchQuery,
   normalizeSearchQuery,
   resolveSearchSelection,
+  SEARCH_MAX_LENGTH,
   SEARCH_SHORTCUT_TOOLTIP,
   shouldShowClearSearchButton,
   shouldShowSearchShortcutHint,
@@ -578,10 +581,11 @@ export default function App() {
                 <input
                   ref={searchInputRef}
                   type="search"
+                  maxLength={SEARCH_MAX_LENGTH}
                   value={searchQuery}
                   onChange={(event) => {
                     searchRequestId.current += 1
-                    setSearchQuery(event.target.value)
+                    setSearchQuery(limitSearchQuery(event.target.value))
                     setSearchResults([])
                     setSearchError('')
                     setHasSearched(false)
@@ -605,11 +609,12 @@ export default function App() {
                     <span aria-hidden="true">×</span>
                   </button>
                 )}
-                {shouldShowClearSearchButton(searchQuery) && (
-                  <span className="search-character-count" aria-label={`${searchQuery.length} characters`}>
-                    {searchQuery.length}
-                  </span>
-                )}
+                <span
+                  className="search-character-count"
+                  aria-label={`${getSearchCharacterCount(searchQuery)} characters`}
+                >
+                  {getSearchCharacterCount(searchQuery)}
+                </span>
                 {shouldShowSearchShortcutHint(searchQuery) && (
                   <span className="search-shortcut-hint-wrap">
                     <kbd
