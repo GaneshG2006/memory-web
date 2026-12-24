@@ -4,6 +4,7 @@ import {
   clearSearchAndFocus,
   getSearchCharacterCount,
   getClearedSearchState,
+  getSearchHighlightSegments,
   getSearchStatus,
   limitSearchQuery,
   normalizeSearchQuery,
@@ -51,6 +52,42 @@ test('search query has a 200 character limit and character count indicator', () 
   assert.equal(getSearchCharacterCount(''), '0/200')
   assert.equal(getSearchCharacterCount('memory'), '6/200')
   assert.equal(getSearchCharacterCount('a'.repeat(201)), '200/200')
+})
+
+test('search highlights matching text while preserving the original punctuation', () => {
+  assert.deepEqual(
+    getSearchHighlightSegments('A memory: remember this!', 'memory'),
+    [
+      { text: 'A ', highlighted: false },
+      { text: 'memory', highlighted: true },
+      { text: ': remember this!', highlighted: false },
+    ],
+  )
+})
+
+test('search matching is case-insensitive', () => {
+  assert.deepEqual(
+    getSearchHighlightSegments('Memory, MEMORY, and memory.', 'mEmOrY'),
+    [
+      { text: 'Memory', highlighted: true },
+      { text: ', ', highlighted: false },
+      { text: 'MEMORY', highlighted: true },
+      { text: ', and ', highlighted: false },
+      { text: 'memory', highlighted: true },
+      { text: '.', highlighted: false },
+    ],
+  )
+})
+
+test('empty search queries do not create highlighted segments', () => {
+  assert.deepEqual(
+    getSearchHighlightSegments('Nothing to highlight.', ''),
+    [{ text: 'Nothing to highlight.', highlighted: false }],
+  )
+  assert.deepEqual(
+    getSearchHighlightSegments('Nothing to highlight.', '   '),
+    [{ text: 'Nothing to highlight.', highlighted: false }],
+  )
 })
 
 test('clearing search from its button returns focus to the search input', () => {

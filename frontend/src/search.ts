@@ -55,6 +55,39 @@ export function normalizeSearchQuery(query: string): string {
   return query.trim()
 }
 
+export type SearchHighlightSegment = {
+  text: string
+  highlighted: boolean
+}
+
+export function getSearchHighlightSegments(
+  text: string,
+  query: string,
+): SearchHighlightSegment[] {
+  const normalizedQuery = normalizeSearchQuery(query)
+  if (!normalizedQuery) return [{ text, highlighted: false }]
+
+  const escapedQuery = normalizedQuery.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const expression = new RegExp(escapedQuery, 'gi')
+  const segments: SearchHighlightSegment[] = []
+  let previousEnd = 0
+
+  for (const match of text.matchAll(expression)) {
+    const start = match.index ?? 0
+    if (start > previousEnd) {
+      segments.push({ text: text.slice(previousEnd, start), highlighted: false })
+    }
+    segments.push({ text: text.slice(start, start + match[0].length), highlighted: true })
+    previousEnd = start + match[0].length
+  }
+
+  if (previousEnd < text.length) {
+    segments.push({ text: text.slice(previousEnd), highlighted: false })
+  }
+
+  return segments
+}
+
 export function getSearchStatus(
   query: string,
   resultCount: number,

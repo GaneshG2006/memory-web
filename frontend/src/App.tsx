@@ -24,6 +24,7 @@ import {
   clearSearchAndFocus,
   getSearchCharacterCount,
   getClearedSearchState,
+  getSearchHighlightSegments,
   getSearchStatus,
   limitSearchQuery,
   normalizeSearchQuery,
@@ -664,7 +665,13 @@ export default function App() {
                       onClick={() => selectSearchResult(result)}
                     >
                       <span className="search-result-meta">{result.kind} · {result.role}</span>
-                      <span className="search-result-excerpt">{result.excerpt}</span>
+                      <span className="search-result-excerpt">
+                        {getSearchHighlightSegments(result.excerpt, normalizeSearchQuery(searchQuery)).map((segment, index) => (
+                          segment.highlighted
+                            ? <mark className="search-result-highlight" key={index}>{segment.text}</mark>
+                            : <span key={index}>{segment.text}</span>
+                        ))}
+                      </span>
                     </button>
                     <button
                       className={`search-result-copy${searchCopyFeedback?.id === result.id ? ` is-${searchCopyFeedback.status}` : ''}`}

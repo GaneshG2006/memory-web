@@ -286,6 +286,13 @@
   text-overflow: ellipsis;
 }
 
+.search-result-highlight {
+  border-radius: 2px;
+  background: #4a4a4a;
+  color: #f2f2f2;
+  box-shadow: 0 0 0 1px #666666;
+}
+
 .auth-form {
   display: flex;
   flex-direction: column;
