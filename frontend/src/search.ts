@@ -95,8 +95,8 @@ export function getSearchStatus(
 ): string | null {
   if (!hasSearched) return null
   if (!normalizeSearchQuery(query)) return 'Enter a search term.'
-  if (resultCount === 0) return 'No matching messages or topics.'
-  return `${resultCount} result${resultCount === 1 ? '' : 's'} found.`
+  if (resultCount === 0) return 'No results found'
+  return `${resultCount} result${resultCount === 1 ? '' : 's'} found`
 }
 
 export function getSearchFocus(

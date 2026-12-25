@@ -21,12 +21,13 @@ test('empty searches ask for a search term', () => {
   assert.equal(getSearchStatus('   ', 0, true), 'Enter a search term.')
 })
 
-test('search reports when there are no matching nodes', () => {
+test('search reports matching and zero-result counts', () => {
   assert.equal(
     getSearchStatus('not present', 0, true),
-    'No matching messages or topics.',
+    'No results found',
   )
-  assert.equal(getSearchStatus('match', 1, true), '1 result found.')
+  assert.equal(getSearchStatus('match', 1, true), '1 result found')
+  assert.equal(getSearchStatus('memory', 5, true), '5 results found')
 })
 
 test('clear search button visibility and action reset the search state', () => {
