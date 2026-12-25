@@ -26,12 +26,14 @@ import {
   getClearedSearchState,
   getSearchHighlightSegments,
   getSearchStatus,
+  isCurrentSearchRequest,
   limitSearchQuery,
   normalizeSearchQuery,
   resolveSearchSelection,
   SEARCH_MAX_LENGTH,
   SEARCH_SHORTCUT_TOOLTIP,
   shouldShowClearSearchButton,
+  shouldShowSearchLoading,
   shouldShowSearchShortcutHint,
   type SearchResult,
 } from './search'
@@ -349,7 +351,7 @@ export default function App() {
         `/api/conversations/${DEMO_CONVERSATION_ID}/search?q=${encodeURIComponent(query)}`,
         credentials,
       )
-      if (requestId !== searchRequestId.current) return
+      if (!isCurrentSearchRequest(requestId, searchRequestId.current)) return
       if (response.status === 401) {
         handleUnauthorized()
         setSearchError(AUTHENTICATION_ERROR)
@@ -364,14 +366,16 @@ export default function App() {
       } catch {
         throw new Error('Received invalid JSON from API')
       }
-      if (requestId !== searchRequestId.current) return
+      if (!isCurrentSearchRequest(requestId, searchRequestId.current)) return
       setSearchResults(result.results)
     } catch (error) {
-      if (requestId === searchRequestId.current) {
+      if (isCurrentSearchRequest(requestId, searchRequestId.current)) {
         setSearchError(error instanceof Error ? error.message : 'Could not search conversation')
       }
     } finally {
-      if (requestId === searchRequestId.current) setSearchBusy(false)
+      if (isCurrentSearchRequest(requestId, searchRequestId.current)) {
+        setSearchBusy(false)
+      }
     }
   }
 
@@ -576,7 +580,11 @@ export default function App() {
         <section className="workspace">
           <div className="graph-area">
           <section className="conversation-search" aria-label="Search conversation">
-            <form className="search-form" onSubmit={(event) => void submitSearch(event)}>
+            <form
+              className="search-form"
+              onSubmit={(event) => void submitSearch(event)}
+              aria-busy={shouldShowSearchLoading(searchBusy)}
+            >
               <div className="search-input-wrap">
                 <Search size={16} aria-hidden="true" />
                 <input
@@ -634,14 +642,14 @@ export default function App() {
                   </span>
                 )}
               </div>
-              <button className="search-button" type="submit" disabled={!credentials || searchBusy}>
-                {searchBusy ? 'Searching…' : 'Search'}
+              <button className="search-button" type="submit" disabled={!credentials || shouldShowSearchLoading(searchBusy)}>
+                {shouldShowSearchLoading(searchBusy) ? 'Searching…' : 'Search'}
               </button>
             </form>
             {searchError ? (
               <p className="search-message search-error" role="alert">{searchError}</p>
-            ) : searchBusy ? (
-              <p className="search-message" aria-live="polite">
+            ) : shouldShowSearchLoading(searchBusy) ? (
+              <p className="search-message" role="status" aria-live="polite">
                 <><RotateCw size={10} className="is-spinning" aria-hidden="true" /> Searching conversation…</>
               </p>
             ) : (

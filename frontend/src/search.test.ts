@@ -6,12 +6,14 @@ import {
   getClearedSearchState,
   getSearchHighlightSegments,
   getSearchStatus,
+  isCurrentSearchRequest,
   limitSearchQuery,
   normalizeSearchQuery,
   resolveSearchSelection,
   SEARCH_MAX_LENGTH,
   SEARCH_SHORTCUT_TOOLTIP,
   shouldShowClearSearchButton,
+  shouldShowSearchLoading,
   shouldShowSearchShortcutHint,
 } from './search.ts'
 import type { ApiNode } from './layout.ts'
@@ -28,6 +30,13 @@ test('search reports matching and zero-result counts', () => {
   )
   assert.equal(getSearchStatus('match', 1, true), '1 result found')
   assert.equal(getSearchStatus('memory', 5, true), '5 results found')
+})
+
+test('search loading state is shown only while the current request is active', () => {
+  assert.equal(shouldShowSearchLoading(true), true)
+  assert.equal(shouldShowSearchLoading(false), false)
+  assert.equal(isCurrentSearchRequest(2, 2), true)
+  assert.equal(isCurrentSearchRequest(1, 2), false)
 })
 
 test('clear search button visibility and action reset the search state', () => {

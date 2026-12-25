@@ -29,6 +29,17 @@ export function shouldShowSearchShortcutHint(query: string): boolean {
   return query.length === 0
 }
 
+export function shouldShowSearchLoading(searchBusy: boolean): boolean {
+  return searchBusy
+}
+
+export function isCurrentSearchRequest(
+  requestId: number,
+  activeRequestId: number,
+): boolean {
+  return requestId === activeRequestId
+}
+
 export function getClearedSearchState(): {
   query: string
   results: SearchResult[]
