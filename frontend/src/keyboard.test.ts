@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
+  fitGraph,
   isEditableKeyboardTarget,
   shouldClearSearchOnEscape,
+  shouldEnableFitGraph,
   shouldFocusSearchOnSlash,
   shouldHandleFitViewShortcut,
 } from './keyboard.ts'
@@ -27,6 +29,25 @@ function keyboardEvent(overrides: Partial<{
 test('F triggers the fit-view shortcut', () => {
   assert.equal(shouldHandleFitViewShortcut(keyboardEvent(), { tagName: 'BODY' }), true)
   assert.equal(shouldHandleFitViewShortcut(keyboardEvent({ key: 'F' }), null), true)
+})
+
+test('fit graph availability requires at least one node', () => {
+  assert.equal(shouldEnableFitGraph(0), false)
+  assert.equal(shouldEnableFitGraph(3), true)
+})
+
+test('fit graph invokes fitView with the existing padding', () => {
+  let padding: number | null = null
+  const fitter = {
+    fitView: (options: { padding: number }) => {
+      padding = options.padding
+    },
+  }
+
+  assert.equal(fitGraph(fitter, 3), true)
+  assert.equal(padding, 0.22)
+  assert.equal(fitGraph(fitter, 0), false)
+  assert.equal(fitGraph(null, 3), false)
 })
 
 test('fit-view shortcut ignores inputs, textareas, and editable elements', () => {

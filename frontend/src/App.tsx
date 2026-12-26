@@ -7,7 +7,7 @@ import {
 } from '@xyflow/react'
 import {
   ArrowUp, Bot, Brain, Check, Copy, GitBranch, LayoutGrid, MessageSquare, Network, Plus,
-  RotateCw, Search, Send, UserRound,
+  Maximize, RotateCw, Search, Send, UserRound,
 } from 'lucide-react'
 import {
   calculateGraphLayout,
@@ -51,7 +51,9 @@ import { copyTextToClipboard } from './clipboard'
 import { getConversationLink } from './conversationLink'
 import { getConversationNodeText } from './conversationNodeText'
 import {
+  fitGraph,
   shouldClearSearchOnEscape,
+  shouldEnableFitGraph,
   shouldFocusSearchOnSlash,
   shouldHandleFitViewShortcut,
 } from './keyboard'
@@ -201,11 +203,15 @@ export default function App() {
     }
   }, [])
 
+  const fitGraphView = useCallback(() => {
+    fitGraph(flowInstance.current, nodes.length)
+  }, [nodes.length])
+
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (shouldHandleFitViewShortcut(event, event.target)) {
         event.preventDefault()
-        flowInstance.current?.fitView({ padding: 0.22 })
+        fitGraphView()
         return
       }
 
@@ -217,7 +223,7 @@ export default function App() {
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [])
+  }, [fitGraphView])
 
   useEffect(() => {
     const inspector = inspectorRef.current
@@ -509,7 +515,7 @@ export default function App() {
           <div><strong>Memory Web</strong><small>Conversation workspace</small></div>
         </div>
         <nav className="sidebar-nav" aria-label="Workspace navigation">
-          <button className="sidebar-nav-item active" onClick={() => flowInstance.current?.fitView({ padding: 0.22 })}>
+          <button className="sidebar-nav-item active" onClick={fitGraphView}>
             <LayoutGrid size={16} /><span>Conversation graph</span>
           </button>
           <button className="sidebar-nav-item" onClick={() => searchInputRef.current?.focus()}>
@@ -572,6 +578,17 @@ export default function App() {
               {conversationLinkCopyFeedback && (
                 <span>{conversationLinkCopyFeedback === 'copied' ? 'Copied' : 'Copy failed'}</span>
               )}
+            </button>
+            <button
+              className="fit-graph-button"
+              type="button"
+              onClick={fitGraphView}
+              disabled={!shouldEnableFitGraph(nodes.length)}
+              aria-label="Fit Graph"
+              title="Fit Graph (F)"
+            >
+              <Maximize size={14} />
+              <span>Fit Graph</span>
             </button>
             <button className="refresh-button" onClick={() => void refresh()} disabled={!credentials || authBusy}>
               <RotateCw size={14} className={authBusy ? 'is-spinning' : ''} />

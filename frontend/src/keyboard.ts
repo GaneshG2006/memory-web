@@ -35,6 +35,20 @@ export function shouldHandleFitViewShortcut(
     && !isEditableKeyboardTarget(target)
 }
 
+export function shouldEnableFitGraph(nodeCount: number): boolean {
+  return nodeCount > 0
+}
+
+type GraphFitter = {
+  fitView: (options: { padding: number }) => void
+} | null
+
+export function fitGraph(fitter: GraphFitter, nodeCount: number): boolean {
+  if (!shouldEnableFitGraph(nodeCount) || !fitter) return false
+  fitter.fitView({ padding: 0.22 })
+  return true
+}
+
 export function shouldFocusSearchOnSlash(
   event: FitViewKeyboardEvent,
   target: unknown,
