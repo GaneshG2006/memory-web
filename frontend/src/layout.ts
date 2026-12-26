@@ -18,6 +18,16 @@ export type ApiEdge = {
   type: string
 }
 
+export function getGraphStatistics(
+  nodes: readonly unknown[],
+  edges: readonly unknown[],
+): { nodeCount: number; edgeCount: number } {
+  return {
+    nodeCount: nodes.length,
+    edgeCount: edges.length,
+  }
+}
+
 export const NODE_WIDTH = 235
 export const NODE_HEIGHT = 95
 export const H_GAP = 75

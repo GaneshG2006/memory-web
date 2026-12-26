@@ -12,6 +12,7 @@ import {
 import {
   calculateGraphLayout,
   getSessionPositions,
+  getGraphStatistics,
   NODE_HEIGHT,
   NODE_WIDTH,
   saveSessionPositions,
@@ -162,6 +163,7 @@ function buildFlowNodes(items: ApiNode[], positions: Record<string, Position>): 
 export default function App() {
   const [nodes, setNodes, onNodesChange] = useNodesState<Node>([])
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([])
+  const graphStatistics = getGraphStatistics(nodes, edges)
   const [selected, setSelected] = useState<ApiNode | null>(null)
   const [activeConversationId, setActiveConversationId] = useState<string | null>(null)
   const [allMessages, setAllMessages] = useState<ApiNode[]>([])
@@ -698,6 +700,10 @@ export default function App() {
             <div className="canvas-heading">
               <div><span className="canvas-heading-icon"><Network size={14} /></span><span>Conversation map</span></div>
               <span className="demo-pill">DEMO DATA</span>
+            </div>
+            <div className="graph-stats" aria-label="Conversation graph statistics" aria-live="polite">
+              <span><strong>{graphStatistics.nodeCount}</strong> Nodes</span>
+              <span><strong>{graphStatistics.edgeCount}</strong> Connections</span>
             </div>
             <ReactFlow
               nodes={nodes}

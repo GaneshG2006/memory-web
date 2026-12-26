@@ -432,6 +432,38 @@ button {
   letter-spacing: .85px;
 }
 
+.graph-stats {
+  position: absolute;
+  z-index: 2;
+  top: 14px;
+  right: 15px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.graph-stats > span {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  border: 1px solid #3d3d3d;
+  border-radius: 5px;
+  padding: 5px 7px;
+  background: rgba(35, 35, 35, .9);
+  color: #a6a6a6;
+  font-size: 8px;
+  font-weight: 600;
+  letter-spacing: .15px;
+  white-space: nowrap;
+}
+
+.graph-stats strong {
+  color: #dedede;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
 .canvas-empty-state {
   position: absolute;
   z-index: 1;
@@ -1199,6 +1231,10 @@ textarea::placeholder {
 }
 
 @media (max-width: 430px) {
+  .graph-stats {
+    top: 48px;
+  }
+
   .brand small {
     font-size: 9px;
   }

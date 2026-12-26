@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   calculateGraphLayout,
+  getGraphStatistics,
   isPositionColliding,
   ROW_STEP,
   type ApiNode,
@@ -59,6 +60,20 @@ function assertNoCollisions(positions: Record<string, Position>) {
     }
   }
 }
+
+test('graph statistics report node and edge counts', () => {
+  assert.deepEqual(getGraphStatistics(seedNodes, seedEdges), {
+    nodeCount: 3,
+    edgeCount: 2,
+  })
+})
+
+test('graph statistics handle an empty graph', () => {
+  assert.deepEqual(getGraphStatistics([], []), {
+    nodeCount: 0,
+    edgeCount: 0,
+  })
+})
 
 test('initial layout places nodes hierarchically without overlap', () => {
   const positions = calculateGraphLayout(seedNodes, seedEdges, {})
