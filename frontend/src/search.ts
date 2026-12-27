@@ -33,6 +33,20 @@ export function shouldShowSearchLoading(searchBusy: boolean): boolean {
   return searchBusy
 }
 
+export function shouldShowSearchEmptyState(
+  query: string,
+  resultCount: number,
+  hasSearched: boolean,
+  searchBusy: boolean,
+  error: string,
+): boolean {
+  return hasSearched
+    && !searchBusy
+    && !error
+    && normalizeSearchQuery(query).length > 0
+    && resultCount === 0
+}
+
 export function isCurrentSearchRequest(
   requestId: number,
   activeRequestId: number,
@@ -106,7 +120,7 @@ export function getSearchStatus(
 ): string | null {
   if (!hasSearched) return null
   if (!normalizeSearchQuery(query)) return 'Enter a search term.'
-  if (resultCount === 0) return 'No results found'
+  if (resultCount === 0) return 'No matching conversations found.'
   return `${resultCount} result${resultCount === 1 ? '' : 's'} found`
 }
 

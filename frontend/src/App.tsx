@@ -34,6 +34,7 @@ import {
   SEARCH_MAX_LENGTH,
   SEARCH_SHORTCUT_TOOLTIP,
   shouldShowClearSearchButton,
+  shouldShowSearchEmptyState,
   shouldShowSearchLoading,
   shouldShowSearchShortcutHint,
   type SearchResult,
@@ -671,6 +672,12 @@ export default function App() {
               <p className="search-message" role="status" aria-live="polite">
                 <><RotateCw size={10} className="is-spinning" aria-hidden="true" /> Searching conversation…</>
               </p>
+            ) : shouldShowSearchEmptyState(searchQuery, searchResults.length, hasSearched, searchBusy, searchError) ? (
+              <div className="search-empty-state" role="status" aria-live="polite">
+                <Search size={18} aria-hidden="true" />
+                <strong>No matching conversations found.</strong>
+                <span>Try another search term.</span>
+              </div>
             ) : (
               <p className="search-message" aria-live="polite">
                 {getSearchStatus(searchQuery, searchResults.length, hasSearched)}

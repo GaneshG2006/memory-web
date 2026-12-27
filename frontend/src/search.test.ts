@@ -13,6 +13,7 @@ import {
   SEARCH_MAX_LENGTH,
   SEARCH_SHORTCUT_TOOLTIP,
   shouldShowClearSearchButton,
+  shouldShowSearchEmptyState,
   shouldShowSearchLoading,
   shouldShowSearchShortcutHint,
 } from './search.ts'
@@ -26,7 +27,7 @@ test('empty searches ask for a search term', () => {
 test('search reports matching and zero-result counts', () => {
   assert.equal(
     getSearchStatus('not present', 0, true),
-    'No results found',
+    'No matching conversations found.',
   )
   assert.equal(getSearchStatus('match', 1, true), '1 result found')
   assert.equal(getSearchStatus('memory', 5, true), '5 results found')
@@ -37,6 +38,15 @@ test('search loading state is shown only while the current request is active', (
   assert.equal(shouldShowSearchLoading(false), false)
   assert.equal(isCurrentSearchRequest(2, 2), true)
   assert.equal(isCurrentSearchRequest(1, 2), false)
+})
+
+test('search empty state is shown only after a completed zero-result search', () => {
+  assert.equal(shouldShowSearchEmptyState('memory', 0, true, false, ''), true)
+  assert.equal(shouldShowSearchEmptyState('memory', 0, false, false, ''), false)
+  assert.equal(shouldShowSearchEmptyState('memory', 0, true, true, ''), false)
+  assert.equal(shouldShowSearchEmptyState('memory', 0, true, false, 'Search failed'), false)
+  assert.equal(shouldShowSearchEmptyState('', 0, true, false, ''), false)
+  assert.equal(shouldShowSearchEmptyState('memory', 1, true, false, ''), false)
 })
 
 test('clear search button visibility and action reset the search state', () => {
