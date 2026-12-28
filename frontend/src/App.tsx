@@ -763,10 +763,18 @@ export default function App() {
               )}
             </ReactFlow>
             {authBusy || nodes.length === 0 ? (
-              <div className="canvas-empty-state" aria-live="polite">
-                <span className="canvas-empty-icon">{authBusy ? <RotateCw size={19} className="is-spinning" /> : <Network size={19} />}</span>
-                <strong>{authBusy ? 'Connecting to your graph' : status.startsWith('Connected') ? 'No nodes in this conversation' : credentials ? 'Graph unavailable' : 'Connect to load your graph'}</strong>
-                <span>{authBusy ? 'Loading conversation nodes…' : status.startsWith('Connected') ? 'No conversation nodes were returned by the API.' : credentials ? 'Check the connection status above and refresh to try again.' : 'Connect to load your conversation map.'}</span>
+              <div className="canvas-empty-state" role="status" aria-live="polite">
+                <span className="canvas-empty-icon" aria-hidden="true">{authBusy ? <RotateCw size={19} className="is-spinning" /> : <Network size={19} />}</span>
+                <strong>{authBusy ? 'Connecting to your graph' : status.startsWith('Connected') ? 'The conversation graph is empty' : credentials ? 'Graph unavailable' : 'Connect to load your graph'}</strong>
+                {authBusy ? (
+                  <span>Loading conversation nodes…</span>
+                ) : status.startsWith('Connected') ? (
+                  <span>Start a conversation to see nodes appear.</span>
+                ) : credentials ? (
+                  <span>Check the connection status above and refresh to try again.</span>
+                ) : (
+                  <span>Connect to load your conversation map.</span>
+                )}
               </div>
             ) : null}
           </div>

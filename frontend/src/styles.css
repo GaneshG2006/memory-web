@@ -504,11 +504,16 @@ button {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
-  width: min(280px, calc(100% - 40px));
+  gap: 7px;
+  width: min(300px, calc(100% - 32px));
+  padding: 22px 20px;
   transform: translate(-50%, -50%);
-  color: #898989;
+  border: 1px solid #303030;
+  border-radius: 14px;
+  background: rgba(20, 20, 20, .92);
+  color: #999999;
   text-align: center;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .18);
   pointer-events: none;
 }
 
@@ -517,7 +522,7 @@ button {
   place-items: center;
   width: 42px;
   height: 42px;
-  margin-bottom: 3px;
+  margin-bottom: 4px;
   border: 1px solid #353535;
   border-radius: 13px;
   background: #1b1b1b;
@@ -526,12 +531,13 @@ button {
 
 .canvas-empty-state strong {
   color: #d6d6d6;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
+  line-height: 1.4;
 }
 
 .canvas-empty-state > span:last-child {
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.5;
 }
 
